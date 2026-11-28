@@ -73,7 +73,7 @@ import net.runelite.client.util.Text;
 
 @PluginDescriptor(
 	name = "Better banking",
-    internalName = "better-bankorganising",
+    internalName = "better-banking",
 	description = "Bank tags, layouts and folder organisation in one plugin",
     conflicts = {"Bank Tags", "Bank Tag Layouts", "Bank Tag Folders", "Potion Storage", "Bank Screenshot"},
 	tags = {"searching", "tagging"}

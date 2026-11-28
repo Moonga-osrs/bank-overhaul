@@ -2,7 +2,7 @@
 
 Bank tabs, item layouts, folders and organised Potion Storage in one plugin.
 
-Version 1.0.0 is the first public source release, submitted for RuneLite Plugin Hub review. It is not yet approved or available in the official Hub.
+Version 1.0.1 is the current v1 source release, submitted for RuneLite Plugin Hub review. It is not yet approved or available in the official Hub.
 
 ## Features
 
@@ -66,7 +66,7 @@ The repository includes a GitHub Actions build that runs the regression suite an
 
 ## Name and compatibility
 
-The display name is Better banking from version 0.21.0. The Java package, internal plugin identity, saved configuration groups and clipboard format retain their previous identifiers so existing tabs, folders and settings continue to load. Install this as an update to the existing plugin, rather than enabling a second copy.
+The display name is Better banking from version 0.21.0. The Java package, saved configuration groups and clipboard format retain their previous identifiers so existing tabs, folders and settings continue to load. RuneLite requires the internal plugin identity to match the Hub entry: better-banking. Install this as an update to the existing plugin, rather than enabling a second copy.
 
 ## License and attribution
 

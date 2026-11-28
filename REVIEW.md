@@ -1,6 +1,6 @@
 # Better banking review notes
 
-Version 1.0.0 is the first public source release, submitted for RuneLite Plugin Hub review. It is not yet approved for the official Hub.
+Version 1.0.1 is the current v1 source release, submitted for RuneLite Plugin Hub review. It is not yet approved for the official Hub.
 
 ## Build and validation
 
@@ -28,10 +28,12 @@ Native Reset removes this plugin's own data and restores its declared config def
 
 Bank Tags, Bank Tag Layouts, Bank Tag Folders, Potion Storage and Bank Screenshot are declared conflicts because they manage the same interface. Their saved source data is retained.
 
-Better banking is the display name. The Java package, internal plugin identity better-bankorganising, configuration groups and clipboard format retain earlier identifiers so existing local testers' data continues to load. This repository contains the standalone Hub implementation; the earlier private client adapter and automated dose handling are absent.
+Better banking is the display name. The Java package, configuration groups and clipboard format retain earlier identifiers so existing local testers' data continues to load. This repository contains the standalone Hub implementation; the earlier private client adapter and automated dose handling are absent.
 
 ## Support
 
 Author/maintainer: Moonga. Report problems at https://github.com/Moonga-osrs/better-banking/issues.
 
 Official references: [submission](https://github.com/runelite/plugin-hub#submitting-a-plugin), [restricted features/APIs](https://github.com/runelite/runelite/wiki/Rejected-or-Rolled-Back-Features), [review scope](https://github.com/runelite/runelite/wiki/Plugin-Hub-Review).
+
+Version 1.0.1 corrects PluginDescriptor.internalName to better-banking as required by the Hub packager. Configuration group identifiers are unchanged; no tab-data migration is needed. The development release check now validates this identity before publication.

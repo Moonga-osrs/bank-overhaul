@@ -16,7 +16,7 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
 group = 'com.betterbankorganising'
-version = '1.0.0'
+version = '1.0.1'
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release.set(11)
@@ -44,6 +44,8 @@ tasks.register('verifyRelease') {
         assert metadata.getProperty('build') == 'standard'
         assert metadata.getProperty('version') == project.version.toString()
         assert metadata.getProperty('plugins') == 'com.betterbankorganising.BetterBankOrganisingPlugin'
+        def pluginSource = file('src/main/java/com/betterbankorganising/BetterBankOrganisingPlugin.java').getText('UTF-8')
+        assert pluginSource.contains('internalName = "' + project.name + '"'): 'Plugin identity must match the Hub entry name'
         def image = javax.imageio.ImageIO.read(file('icon.png'))
         assert image != null && image.width > 0 && image.width <= 48 && image.height > 0 && image.height <= 72
         def banned = [
