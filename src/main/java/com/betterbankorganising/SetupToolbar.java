@@ -49,8 +49,9 @@ public final class SetupToolbar
         final String tag, account;
         final long profile;
         final int nativeTab;
-        Click(int button, Widget widget, String tag, String account, long profile, int nativeTab)
-        { this.button = button; this.widget = widget; this.tag = tag; this.account = account; this.profile = profile; this.nativeTab = nativeTab; }
+        final MenuEntry entry;
+        Click(int button, Widget widget, String tag, String account, long profile, int nativeTab, MenuEntry entry)
+        { this.button = button; this.widget = widget; this.tag = tag; this.account = account; this.profile = profile; this.nativeTab = nativeTab; this.entry = entry; }
     }
 
     private long profile() { return config.getProfile() == null ? Long.MIN_VALUE : config.getProfile().getId(); }
@@ -224,7 +225,7 @@ public final class SetupToolbar
             if (widget == null || widget != buttons[i] || !OPTIONS[action].equals(entry.getOption())) continue;
             if (!client.isMenuOpen() && clicks.size() > 128) clicks.clear();
             int token = nextToken++;
-            clicks.put(token, new Click(action, widget, tag, account, profile, client.getVarbitValue(VarbitID.BANK_CURRENTTAB)));
+            clicks.put(token, new Click(action, widget, tag, account, profile, client.getVarbitValue(VarbitID.BANK_CURRENTTAB), entry));
             entry.setType(MenuAction.RUNELITE).setIdentifier(token); return;
         }
     }
@@ -232,12 +233,15 @@ public final class SetupToolbar
     @Subscribe(priority = 150)
     public void onMenuOptionClicked(MenuOptionClicked event)
     {
-        if (bankPreview != null && bankPreview.owns(event.getParam1(), event.getParam0())) { event.consume(); return; }
+        if (bankPreview != null && bankPreview.owns(event.getParam1(), event.getParam0())
+            && (event.getMenuAction() == MenuAction.CC_OP || event.getMenuAction() == MenuAction.CC_OP_LOW_PRIORITY)) { event.consume(); return; }
         if (event.getParam1() != InterfaceID.Bankmain.UNIVERSE) return;
         Click click = clicks.get(event.getId());
-        if (click == null && !Arrays.asList(OPTIONS).contains(event.getMenuOption())) return;
+        if (click == null || click.entry != event.getMenuEntry() || event.getMenuAction() != MenuAction.RUNELITE
+            || !OPTIONS[click.button].equals(event.getMenuOption())) return;
         event.consume();
-        if (click == null || event.getMenuAction() != MenuAction.RUNELITE || !OPTIONS[click.button].equals(event.getMenuOption())
+        if (event.getParam0() != click.widget.getIndex()
+            || event.getMenuEntry().getWidget() != null && event.getMenuEntry().getWidget() != click.widget
             || root != client.getWidget(InterfaceID.Bankmain.UNIVERSE) || root.isHidden() || click.widget.isHidden()
             || client.getGameState() != GameState.LOGGED_IN || click.nativeTab != client.getVarbitValue(VarbitID.BANK_CURRENTTAB)
             || root.getChild(click.widget.getIndex()) != click.widget || !Objects.equals(click.tag, plugin.getActiveTag())

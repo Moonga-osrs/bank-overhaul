@@ -201,6 +201,10 @@ public class PotionStorageOrganiserTest
         events.post(new net.runelite.api.events.MenuEntryAdded(add.getMenuEntry()));
         int token = add.getId();
         assertTrue(token >= 10_000);
+        MenuOptionClicked foreign = controlEvent(bankButtons.get(1), "Add to bank");
+        foreign.getMenuEntry().setType(MenuAction.RUNELITE).setIdentifier(token);
+        events.post(foreign); assertFalse(foreign.isConsumed());
+        verify(bankSettings, never()).select(anyInt(), anyBoolean(), any());
         // A saved menu carries its token even if widget metadata later points elsewhere.
         when(add.getMenuEntry().getWidget()).thenReturn(bankButtons.get(1));
         int mismatchedIndex = bankButtons.get(1).getIndex();
@@ -295,6 +299,7 @@ public class PotionStorageOrganiserTest
     {
         net.runelite.api.MenuEntry entry = mock(net.runelite.api.MenuEntry.class, RETURNS_SELF);
         int index = widget.getIndex();
+        when(entry.getWidget()).thenReturn(widget);
         when(entry.getParam1()).thenReturn(InterfaceID.Bankmain.POTIONSTORE_ITEMS);
         when(entry.getParam0()).thenReturn(index);
         int[] identifier = {1};
@@ -307,7 +312,7 @@ public class PotionStorageOrganiserTest
         return new net.runelite.api.events.MenuOptionClicked(entry);
     }
 
-    @Test public void stalePreferenceActionsCannotReachVanillaEvenWithoutAView()
+    @Test public void unrelatedPreferenceNamesAreNotConsumedWithoutAnOwnedView()
     {
         Client client = mock(Client.class);
         PotionDislikes dislikes = mock(PotionDislikes.class);
@@ -315,7 +320,7 @@ public class PotionStorageOrganiserTest
         PotionStorageOrganiser organiser = new PotionStorageOrganiser(client, mock(ItemManager.class), mock(BankTagsConfig.class),
             dislikes, bankSettings, mock(net.runelite.client.input.MouseManager.class));
         for (String option : new String[]{"Add to bank", "Remove from bank", "Dislike potion", "Undo dislike"})
-            assertTrue(controlClick(organiser, mock(Widget.class), option).isConsumed());
+            assertFalse(controlClick(organiser, mock(Widget.class), option).isConsumed());
         verifyNoInteractions(dislikes, bankSettings);
         verify(client, never()).getItemContainer(anyInt());
     }

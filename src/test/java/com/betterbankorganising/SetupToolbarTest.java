@@ -47,7 +47,11 @@ public class SetupToolbarTest
         when(client.getMouseCanvasPosition()).thenReturn(new Point((int)bounds.getCenterX(), (int)bounds.getCenterY()));
         events.post(new BeforeRender()); verify(button).setTextColor(0xffdf86); assertEquals(1, hints.getTooltips().size());
         MenuOptionClicked click = menu(button, "Import bank tag tabs from RuneLite");
-        events.post(new MenuEntryAdded(click.getMenuEntry())); events.post(click);
+        events.post(new MenuEntryAdded(click.getMenuEntry()));
+        MenuOptionClicked foreign = menu(button, "Import bank tag tabs from RuneLite");
+        foreign.getMenuEntry().setType(MenuAction.RUNELITE).setIdentifier(click.getId());
+        events.post(foreign); assertFalse(foreign.isConsumed()); verify(plugin, never()).importFromRuneLite();
+        events.post(click);
         assertTrue(click.isConsumed()); verify(plugin).importFromRuneLite();
         MenuOptionClicked stale = menu(button, "Import bank tag tabs from RuneLite"); events.post(new MenuEntryAdded(stale.getMenuEntry()));
         when(plugin.hasBankTabs()).thenReturn(true);

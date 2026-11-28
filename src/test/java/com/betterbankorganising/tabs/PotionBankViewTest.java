@@ -662,6 +662,20 @@ public class PotionBankViewTest
         assertTrue(click("Withdraw-1", 1).isConsumed());
     }
 
+    @Test public void thirdPartyActionsOnVirtualItemsAreNeverConsumedOrRetargeted()
+    {
+        view.onBeforeRender(new BeforeRender());
+        for (MenuAction type : new MenuAction[]{MenuAction.RUNELITE, MenuAction.RUNELITE_HIGH_PRIORITY, MenuAction.RUNELITE_LOW_PRIORITY})
+        {
+            MenuEntry entry = mock(MenuEntry.class);
+            when(entry.getType()).thenReturn(type); when(entry.getParam1()).thenReturn(InterfaceID.Bankmain.ITEMS);
+            when(entry.getParam0()).thenReturn(0); when(entry.getIdentifier()).thenReturn(10_000);
+            when(entry.getOption()).thenReturn("Other plugin action");
+            MenuOptionClicked event = new MenuOptionClicked(entry); view.onMenuOptionClicked(event);
+            assertFalse(event.isConsumed()); verify(entry, never()).setParam0(anyInt()); verify(entry, never()).setParam1(anyInt());
+        }
+    }
+
     @Test public void quantityAndDoseChangesRefreshTheSameVirtualWidgetAndEmptyStorageHidesIt()
     {
         view.onBeforeRender(new BeforeRender());

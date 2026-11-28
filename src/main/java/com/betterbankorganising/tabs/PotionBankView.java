@@ -624,6 +624,7 @@ public class PotionBankView
     public void onMenuOptionClicked(MenuOptionClicked event)
     {
         if (event.getParam1() != InterfaceID.Bankmain.ITEMS) return;
+        if (event.getMenuAction() != MenuAction.CC_OP && event.getMenuAction() != MenuAction.CC_OP_LOW_PRIORITY) return;
         if (plugin.getActiveLayout() != null) return;
         Potion potion = shown.get(event.getParam0());
         boolean owned = parent != null && pool.stream().anyMatch(w -> w.getIndex() == event.getParam0() && parent.getChild(w.getIndex()) == w);
@@ -635,8 +636,6 @@ public class PotionBankView
         }
         if (potion == null) { event.consume(); return; }
         MenuEntry menu = event.getMenuEntry();
-        if (event.getMenuAction() == MenuAction.RUNELITE || event.getMenuAction() == MenuAction.RUNELITE_HIGH_PRIORITY) return;
-        if (event.getMenuAction() != MenuAction.CC_OP && event.getMenuAction() != MenuAction.CC_OP_LOW_PRIORITY) { event.consume(); return; }
         if (parent == null || parent.isHidden() || parent != client.getWidget(InterfaceID.Bankmain.ITEMS)
             || !settings.isCurrent(scope) || client.getGameState() != GameState.LOGGED_IN
             || client.getVarbitValue(VarbitID.BANK_CURRENTTAB) == PotionStorage.BANKTAB_POTIONSTORE

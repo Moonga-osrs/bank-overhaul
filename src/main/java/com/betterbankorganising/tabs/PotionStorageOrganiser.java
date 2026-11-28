@@ -57,7 +57,8 @@ class PotionStorageOrganiser
     private int layoutWidth, layoutHeight, organisedHeight;
     private boolean metricsDirty;
     private final Map<Widget, LocalControl> widgetControls = new IdentityHashMap<>();
-    private final Map<Integer, LocalControl> controlTokens = new java.util.HashMap<>();
+    private final Map<MenuEntry, LocalControl> controlEntries = new IdentityHashMap<>();
+    private final Map<Widget, String> retiredControls = new java.util.WeakHashMap<>();
     private int nextToken = 10_000;
 
     private static final class LocalControl
@@ -78,7 +79,6 @@ class PotionStorageOrganiser
         widget.setOnOpListener((JavaScriptCallback) event -> {});
         LocalControl local = new LocalControl(widget, option, action, nextToken++);
         widgetControls.put(widget, local);
-        controlTokens.put(local.token, local);
     }
 
     private LocalControl nativeControl(MenuEntry entry)
@@ -87,6 +87,7 @@ class PotionStorageOrganiser
         // The target is display text and is never used as a potion identity.
         LocalControl local = widgetControls.get(entry.getWidget());
         if (local != null && local.option.equals(entry.getOption())) return local;
+        if (entry.getWidget() != null) return null;
         if (parent != null && entry.getParam0() >= 0)
         {
             local = widgetControls.get(parent.getChild(entry.getParam0()));
@@ -101,17 +102,25 @@ class PotionStorageOrganiser
         MenuEntry entry = event.getMenuEntry();
         if (entry.getType() != MenuAction.CC_OP && entry.getType() != MenuAction.CC_OP_LOW_PRIORITY) return;
         LocalControl local = nativeControl(entry);
-        if (local != null) entry.setType(MenuAction.RUNELITE).setIdentifier(local.token);
+        if (local != null)
+        {
+            entry.setType(MenuAction.RUNELITE).setIdentifier(local.token);
+            controlEntries.put(entry, local);
+        }
     }
 
     void onMenuOptionClicked(MenuOptionClicked event)
     {
         if (event.getParam1() != InterfaceID.Bankmain.POTIONSTORE_ITEMS) return;
-        boolean preference = "Add to bank".equals(event.getMenuOption()) || "Remove from bank".equals(event.getMenuOption())
-            || "Dislike potion".equals(event.getMenuOption()) || "Undo dislike".equals(event.getMenuOption());
-        LocalControl local = event.getMenuAction() == MenuAction.RUNELITE ? controlTokens.get(event.getId()) : null;
-        boolean appended = nativeChildren != null && event.getParam0() >= nativeChildren.length;
-        if (local == null && !preference && !appended) return;
+        LocalControl local = event.getMenuAction() == MenuAction.RUNELITE ? controlEntries.get(event.getMenuEntry()) : null;
+        if (local == null || local.token != event.getId() || !local.option.equals(event.getMenuOption()))
+        {
+            String retiredOption = retiredControls.get(event.getMenuEntry().getWidget());
+            if ((event.getMenuAction() == MenuAction.CC_OP || event.getMenuAction() == MenuAction.CC_OP_LOW_PRIORITY)
+                && (nativeControl(event.getMenuEntry()) != null
+                    || retiredOption != null && retiredOption.equals(event.getMenuOption()))) event.consume();
+            return;
+        }
         // Consume before doing anything. No local control is a server-side vial op.
         event.consume();
         if (local == null || !local.option.equals(event.getMenuOption()) || parent == null
@@ -241,8 +250,9 @@ class PotionStorageOrganiser
     {
         generation++;
         positions.clear();
+        widgetControls.forEach((widget, local) -> retiredControls.put(widget, local.option));
         widgetControls.clear();
-        controlTokens.clear();
+        controlEntries.clear();
         parent = null;
         nativeChildren = null;
         pending = false;

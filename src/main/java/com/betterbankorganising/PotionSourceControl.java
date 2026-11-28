@@ -35,7 +35,8 @@ public final class PotionSourceControl
         final long profile;
         final String account;
         final Widget button;
-        Selection(boolean enabled, long profile, String account, Widget button) { this.enabled = enabled; this.profile = profile; this.account = account; this.button = button; }
+        final MenuEntry entry;
+        Selection(boolean enabled, long profile, String account, Widget button, MenuEntry entry) { this.enabled = enabled; this.profile = profile; this.account = account; this.button = button; this.entry = entry; }
     }
 
     private long profile() { return config.getProfile() == null ? Long.MIN_VALUE : config.getProfile().getId(); }
@@ -82,11 +83,11 @@ public final class PotionSourceControl
         if (!client.isMenuOpen() && actions.size() > 64) actions.clear();
         boolean target = !preferences.takeFromStorage();
         int token = nextToken++;
-        actions.put(token, new Selection(target, profile(), config.getRSProfileKey(), button));
         // Insert below the native Open action so an ordinary left click still opens the interface.
-        client.createMenuEntry(-2).setOption(target ? OPEN : CLOSE)
+        MenuEntry entry = client.createMenuEntry(-2).setOption(target ? OPEN : CLOSE)
             .setTarget("Potion Storage").setType(MenuAction.RUNELITE).setIdentifier(token)
             .setParam1(InterfaceID.Bankmain.POTIONSTORE_BUTTON).setParam0(-1);
+        actions.put(token, new Selection(target, profile(), config.getRSProfileKey(), button, entry));
     }
 
     @Subscribe(priority = 150)
@@ -94,8 +95,10 @@ public final class PotionSourceControl
     {
         if (event.getParam1() != InterfaceID.Bankmain.POTIONSTORE_BUTTON || event.getMenuAction() != MenuAction.RUNELITE
             || (!OPEN.equals(event.getMenuOption()) && !CLOSE.equals(event.getMenuOption()))) return;
-        event.consume();
         Selection selected = actions.get(event.getId());
+        if (selected == null || selected.entry != event.getMenuEntry()
+            || !Objects.equals(event.getMenuOption(), selected.enabled ? OPEN : CLOSE)) return;
+        event.consume();
         Widget button = client.getWidget(InterfaceID.Bankmain.POTIONSTORE_BUTTON);
         if (selected == null || selected.profile != profile() || !Objects.equals(selected.account, config.getRSProfileKey())
             || client.getGameState() != GameState.LOGGED_IN || button == null || button != selected.button || button.isHidden()

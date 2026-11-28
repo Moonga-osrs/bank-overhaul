@@ -67,6 +67,12 @@ public class PotionSourceControlTest
         MenuOptionClicked nativeClick = new MenuOptionClicked(nativeEntry); events.post(nativeClick);
         assertFalse(nativeClick.isConsumed());
         events.post(new MenuEntryAdded(nativeEntry)); assertEquals(PotionSourceControl.OPEN, option[0]);
+        MenuEntry foreign = mock(MenuEntry.class);
+        when(foreign.getParam1()).thenReturn(InterfaceID.Bankmain.POTIONSTORE_BUTTON);
+        when(foreign.getIdentifier()).thenReturn(token[0]); when(foreign.getType()).thenReturn(MenuAction.RUNELITE);
+        when(foreign.getOption()).thenReturn(option[0]);
+        MenuOptionClicked unrelated = new MenuOptionClicked(foreign); events.post(unrelated);
+        assertFalse(unrelated.isConsumed()); assertFalse(source[0]);
         MenuOptionClicked open = new MenuOptionClicked(custom); events.post(open);
         assertTrue(open.isConsumed()); assertTrue(source[0]);
         events.post(new ClientTick()); verify(search).layoutBank();

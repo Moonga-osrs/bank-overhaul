@@ -2,7 +2,7 @@
 
 Manage bank tabs, folders, layouts and potion storage.
 
-Version 1.0.2 is the current v1 source release, submitted for RuneLite Plugin Hub review. It is not yet approved or available in the official Hub.
+Version 1.0.5 adds the bank-chest button and stronger isolation of sprite registration and menu actions. It is submitted for RuneLite Plugin Hub review; approval is pending. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Features
 

@@ -55,6 +55,8 @@ public class PluginLifecycleTest
         doAnswer(i -> { nameSubmissions.add(i.getArgument(0)); return nameInput; })
             .when(nameInput).onDone(any(java.util.function.Consumer.class));
         Client client = mock(Client.class);
+        when(client.getSpriteOverrides()).thenReturn(new HashMap<>());
+        when(client.createSpritePixels(any(int[].class), anyInt(), anyInt())).thenAnswer(i -> mock(net.runelite.api.SpritePixels.class));
         ItemManager items = mock(ItemManager.class);
         when(items.canonicalize(anyInt())).thenAnswer(i -> i.getArgument(0));
         BankLibraryStore store = new BankLibraryStore(config, new Gson());

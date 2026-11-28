@@ -26,17 +26,15 @@
 package com.betterbankorganising.tabs;
 
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 import net.runelite.client.game.SpriteOverride;
 
-@RequiredArgsConstructor
 public enum TabSprites implements SpriteOverride
 {
-	TAB_BACKGROUND(-201, "tag-tab.png"),
-	TAB_BACKGROUND_ACTIVE(-202, "tag-tab-active.png"),
-	UP_ARROW(-203, "up-arrow.png"),
-	DOWN_ARROW(-204, "down-arrow.png"),
-	NEW_TAB(-205, "new-tab.png"),
+	TAB_BACKGROUND(-160068, "tag-tab.png"),
+	TAB_BACKGROUND_ACTIVE(-160069, "tag-tab-active.png"),
+	UP_ARROW(-160070, "up-arrow.png"),
+	DOWN_ARROW(-160071, "down-arrow.png"),
+	NEW_TAB(-160067, "bank-chest-menu.png"),
     FOLDER_OPEN(-160061, "folder-open.png"),
     FOLDER_CLOSED(-160062, "folder-closed.png"),
     CAMERA(-160063, "camera.png"),
@@ -45,8 +43,20 @@ public enum TabSprites implements SpriteOverride
     POTION_SOURCE_CLOSED(-160066, "potion-source-closed.png");
 
 	@Getter
-	private final int spriteId;
+	private int spriteId;
+
+    private final int preferredSpriteId;
 
 	@Getter
 	private final String fileName;
+
+    TabSprites(int preferredSpriteId, String fileName)
+    {
+        this.preferredSpriteId = preferredSpriteId;
+        this.spriteId = preferredSpriteId;
+        this.fileName = fileName;
+    }
+
+    int preferredSpriteId() { return preferredSpriteId; }
+    void useSpriteId(int spriteId) { this.spriteId = spriteId; }
 }

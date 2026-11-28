@@ -740,7 +740,7 @@ public class LayoutManager
 		if (event.getParam1() == InterfaceID.Bankmain.ITEMS && plugin.getActiveLayout() != null)
 		{
 			MenuEntry menu = event.getMenuEntry();
-            if (menu.getType() == MenuAction.RUNELITE || menu.getType() == MenuAction.RUNELITE_HIGH_PRIORITY) return;
+            if (menu.getType() != MenuAction.CC_OP && menu.getType() != MenuAction.CC_OP_LOW_PRIORITY) return;
 			Widget w = menu.getWidget();
 			if (w != null && w.getItemId() > -1)
 			{

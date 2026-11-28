@@ -17,6 +17,21 @@ import static org.mockito.Mockito.*;
 
 public class PotionLayoutPriorityTest
 {
+    @Test public void layoutDoesNotRemapThirdPartyLowPriorityMenuActions()
+    {
+        Client client = mock(Client.class); BetterBankOrganisingPlugin plugin = mock(BetterBankOrganisingPlugin.class);
+        when(plugin.getActiveLayout()).thenReturn(new Layout("pvm"));
+        LayoutManager manager = new LayoutManager(client, mock(ItemManager.class), plugin, mock(ChatboxPanelManager.class),
+            mock(BankSearch.class), mock(ChatMessageManager.class), mock(PotionStorage.class), mock(EventBus.class), mock(ConfigManager.class));
+        MenuEntry entry = mock(MenuEntry.class);
+        when(entry.getType()).thenReturn(MenuAction.RUNELITE_LOW_PRIORITY);
+        when(entry.getParam1()).thenReturn(InterfaceID.Bankmain.ITEMS);
+        MenuOptionClicked event = new MenuOptionClicked(entry); manager.onMenuOptionClicked(event);
+        org.junit.Assert.assertFalse(event.isConsumed());
+        verify(entry, never()).setParam0(anyInt()); verify(entry, never()).setParam1(anyInt());
+        verify(client, never()).getWidget(anyInt());
+    }
+
     @Test public void storageBackedLayoutPlaceholderRetainsReleaseAndExamineForItsRealBankSlot() throws Exception
     {
         Client client = mock(Client.class); BetterBankOrganisingPlugin plugin = mock(BetterBankOrganisingPlugin.class);
@@ -83,6 +98,7 @@ public class PotionLayoutPriorityTest
         MenuEntry menu = mock(MenuEntry.class, RETURNS_SELF);
         when(menu.getParam1()).thenReturn(InterfaceID.Bankmain.ITEMS); when(menu.getParam0()).thenReturn(7);
         when(menu.getWidget()).thenReturn(widget);
+        when(menu.getType()).thenReturn(MenuAction.CC_OP);
         ItemContainer bank = mock(ItemContainer.class); when(bank.find(1004)).thenReturn(7);
         when(client.getItemContainer(InventoryID.BANK)).thenReturn(bank);
         layouts.onMenuOptionClicked(new MenuOptionClicked(menu));

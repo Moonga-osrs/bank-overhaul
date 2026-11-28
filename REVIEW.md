@@ -1,14 +1,14 @@
 # Bank Overhaul review notes
 
-Version 1.0.2 is the current v1 source release, submitted for RuneLite Plugin Hub review. It is not yet approved for the official Hub.
+Version 1.0.5 is submitted for RuneLite Plugin Hub review. It includes the bank-chest button and sprite/menu isolation improvements documented below.
 
 ## Build and validation
 
 - Java 11, RuneLite 1.13.8, build=standard; no additional production dependency.
-- Local clean check/jar: 168 regression tests and release metadata/icon/JAR checks pass.
-- Official standard-build template, target init script and API recorder succeed locally. The recorder lists 552 API entries with no disallowed matches. Tooling commit: c9e2fb4fb1d49a860ef68bc6fe34c0dab4f60aa9.
-- Owner-supplied48x72 icon; upstream BSD notices retained in source and JAR.
-- GitHub Actions runs a separate Java11 headless regression build. Its status is available on the repository's Actions page.
+- Local check/jar: 175 regression tests and release metadata/icon/JAR checks pass.
+- Official standard-build template, target init script and API recorder succeed locally. The recorder lists 554 API entries with no disallowed matches. Tooling commit: c9e2fb4fb1d49a860ef68bc6fe34c0dab4f60aa9.
+- Owner-supplied 48x72 icon; upstream BSD notices retained in source and JAR.
+- GitHub Actions runs a separate Java 11 headless regression build. Its status is available on the repository's Actions page.
 
 These local checks do not establish remote Hub CI or review approval. The owner accepted the current Moonga-tested implementation for submission. The ordinary-client regression checklist in TESTING.md remains open; no independent completion of that entire matrix is claimed.
 
@@ -37,3 +37,5 @@ Author/maintainer: Moonga. Report problems at https://github.com/Moonga-osrs/ban
 Official references: [submission](https://github.com/runelite/plugin-hub#submitting-a-plugin), [restricted features/APIs](https://github.com/runelite/runelite/wiki/Rejected-or-Rolled-Back-Features), [review scope](https://github.com/runelite/runelite/wiki/Plugin-Hub-Review).
 
 Version 1.0.2 renames the plugin to Bank Overhaul as requested during review. The internal Hub identity is bank-overhaul and the description is "Manage bank tabs, folders, layouts and potion storage." Configuration group identifiers are unchanged; no tab-data migration is needed. The development release check validates the Hub identity before publication.
+
+Version 1.0.5 replaces inherited sprite registrations with free-key allocation and image-identity cleanup, cancels stale lifecycle jobs and binds local actions to actual menu entries. It leaves third-party RuneLite actions untouched in bank/layout handlers. Collision and lifecycle regressions are covered by 175 tests. See COMPATIBILITY.md for the audit boundaries and remaining declared conflicts.

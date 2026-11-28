@@ -68,7 +68,7 @@ import com.betterbankorganising.tabs.Layout;
 import com.betterbankorganising.tabs.LayoutManager;
 import com.betterbankorganising.tabs.TabInterface;
 import static com.betterbankorganising.tabs.TabInterface.FILTERED_CHARS;
-import com.betterbankorganising.tabs.TabSprites;
+import com.betterbankorganising.tabs.TabSpriteRegistry;
 import net.runelite.client.util.Text;
 
 @PluginDescriptor(
@@ -80,6 +80,7 @@ import net.runelite.client.util.Text;
 )
 public class BetterBankOrganisingPlugin extends Plugin implements BankTagsService
 {
+    @Inject private TabSpriteRegistry tabSpriteRegistry;
     @Inject private BankConflictWarning conflictWarning;
     @Inject private RuneLiteImportConfirmation runeLiteImportConfirmation;
     private boolean runeLiteConfirmationPending;
@@ -815,7 +816,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 		startLibrary();
 		overlayManager.add(conflictWarning);
 		cleanConfig();
-		spriteManager.addSpriteOverrides(TabSprites.values());
+		tabSpriteRegistry.register();
 		eventBus.register(tabInterface);
 		layoutManager.register();
 		eventBus.register(potionBankView);
@@ -848,7 +849,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 			tabInterface.deinit();
 			reinitBank();
 		});
-		spriteManager.removeSpriteOverrides(TabSprites.values());
+		tabSpriteRegistry.unregister();
 	}
 
 	private void reinitBank()
