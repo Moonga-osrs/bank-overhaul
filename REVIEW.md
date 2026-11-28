@@ -1,0 +1,37 @@
+# Better banking review notes
+
+Version 1.0.0 is the first public source release, submitted for RuneLite Plugin Hub review. It is not yet approved for the official Hub.
+
+## Build and validation
+
+- Java 11, RuneLite 1.13.8, build=standard; no additional production dependency.
+- Local clean check/jar: 168 regression tests and release metadata/icon/JAR checks pass.
+- Official standard-build template, target init script and API recorder succeed locally. The recorder lists 552 API entries with no disallowed matches. Tooling commit: c9e2fb4fb1d49a860ef68bc6fe34c0dab4f60aa9.
+- Owner-supplied48x72 icon; upstream BSD notices retained in source and JAR.
+- GitHub Actions runs a separate Java11 headless regression build. Its status is available on the repository's Actions page.
+
+These local checks do not establish remote Hub CI or review approval. The owner accepted the current Moonga-tested implementation for submission. The ordinary-client regression checklist in TESTING.md remains open; no independent completion of that entire matrix is claimed.
+
+## Interaction behavior
+
+Potion shortcuts redirect only the current player-selected native menu action. There is no Client.menuAction call, queued dose-selection/withdrawal sequence, synthetic click, packet-permission override or automatic closing of Potion Storage. If the desired dose differs, the player receives a manual-selection instruction and must withdraw again after selecting it.
+
+The plugin draws and rearranges bank widgets, changes menus, and uses native data-reading/scrollbar scripts. Those UI operations are scoped to the bank. It does not modify RuneLite's config-panel component tree, global input focus or client root layout. The optional sidepanel uses the normal ClientToolbar API and defaults off.
+
+## Import and saved data
+
+Import requires an explicit Yes confirmation. It reads only the current RuneLite profile's active banktags.tagtabs list and the listed tabs' memberships, icons and explicit layouts. Existing destination tabs are skipped. There is no profile-file discovery or broad settings migration. Source configuration is retained. Pending actions are guarded against account/profile/lifecycle changes.
+
+Native Reset removes this plugin's own data and restores its declared config defaults; other plugins' data and other accounts are retained. Remove offers tab-and-tags, tab-only, tags-only and Cancel. Tags-only retains the empty tab and its metadata.
+
+## Conflicts and compatibility
+
+Bank Tags, Bank Tag Layouts, Bank Tag Folders, Potion Storage and Bank Screenshot are declared conflicts because they manage the same interface. Their saved source data is retained.
+
+Better banking is the display name. The Java package, internal plugin identity better-bankorganising, configuration groups and clipboard format retain earlier identifiers so existing local testers' data continues to load. This repository contains the standalone Hub implementation; the earlier private client adapter and automated dose handling are absent.
+
+## Support
+
+Author/maintainer: Moonga. Report problems at https://github.com/Moonga-osrs/better-banking/issues.
+
+Official references: [submission](https://github.com/runelite/plugin-hub#submitting-a-plugin), [restricted features/APIs](https://github.com/runelite/runelite/wiki/Rejected-or-Rolled-Back-Features), [review scope](https://github.com/runelite/runelite/wiki/Plugin-Hub-Review).

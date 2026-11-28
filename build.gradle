@@ -1,0 +1,80 @@
+plugins { id 'java' }
+
+repositories {
+    maven { url = 'https://repo.runelite.net'; content { includeGroupByRegex('net\\.runelite.*') } }
+    mavenCentral()
+}
+
+def runeLiteVersion = providers.gradleProperty('runeliteVersion').getOrElse('1.13.8')
+dependencies {
+    compileOnly 'org.projectlombok:lombok:1.18.30'
+    annotationProcessor 'org.projectlombok:lombok:1.18.30'
+    testImplementation 'org.mockito:mockito-core:4.11.0'
+    compileOnly group: 'net.runelite', name: 'client', version: runeLiteVersion
+    testImplementation group: 'net.runelite', name: 'client', version: runeLiteVersion
+    testImplementation group: 'net.runelite', name: 'jshell', version: runeLiteVersion
+    testImplementation 'junit:junit:4.13.2'
+}
+group = 'com.betterbankorganising'
+version = '1.0.0'
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release.set(11)
+}
+tasks.register('run', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.betterbankorganising.BetterBankOrganisingLauncher'
+    jvmArgs '-ea'
+    args '--developer-mode', '--debug'
+}
+
+tasks.register('runIsolated', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.betterbankorganising.BetterBankOrganisingLauncher'
+    jvmArgs '-ea', "-Duser.home=${layout.buildDirectory.dir('test-home').get().asFile}"
+    args '--developer-mode', '--debug'
+}
+
+// Development-only checks. The Hub's standard build replaces this build file.
+tasks.register('verifyRelease') {
+    dependsOn tasks.named('jar')
+    doLast {
+        def metadata = new Properties()
+        file('runelite-plugin.properties').withInputStream { metadata.load(it) }
+        assert metadata.getProperty('build') == 'standard'
+        assert metadata.getProperty('version') == project.version.toString()
+        assert metadata.getProperty('plugins') == 'com.betterbankorganising.BetterBankOrganisingPlugin'
+        def image = javax.imageio.ImageIO.read(file('icon.png'))
+        assert image != null && image.width > 0 && image.width <= 48 && image.height > 0 && image.height <= 72
+        def banned = [
+            /\bclient\.menuAction\s*\(/, /\bKeyboardFocusManager\b/, /\bAWTEventListener\b/,
+            /\bFilepath\.Unchecked\b/, /\bjava\.lang\.reflect\b/, /\bgetDeclared\w*\s*\(/,
+            /\bsetAccessible\s*\(/, /\bProcessBuilder\b/, /\bRuntime\.getRuntime\b/,
+            /\bnew\s+Gson\s*\(/, /\bnew\s+OkHttpClient\s*\(/, /\bsetCanSendPackets\b/,
+            /\bjava\.io\.(File|FileInputStream|FileOutputStream|FileReader|FileWriter)\b/,
+            /C:[\\]Users[\\]/, /-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/
+        ]
+        fileTree('src/main').matching { include '**/*.java' }.each { source ->
+            banned.each { pattern -> assert !(source.getText('UTF-8') =~ pattern).find(): "Disallowed source pattern: ${source.name}" }
+        }
+        new java.util.jar.JarFile(tasks.named('jar').get().archiveFile.get().asFile).withCloseable { archive ->
+            assert archive.getEntry('com/betterbankorganising/BetterBankOrganisingPlugin.class') != null
+            assert archive.getEntry('META-INF/THIRD_PARTY_NOTICES.txt') != null
+            archive.entries().each { entry ->
+                assert !entry.name.startsWith('net/runelite/')
+                assert !['RuneLiteImportButton', 'BankProfileDiscovery', 'BankFileImport', 'DoseRequest'].any { entry.name.contains(it) }
+                assert !entry.name.endsWith('Test.class') && !entry.name.endsWith('Launcher.class')
+                if (entry.name.endsWith('.class')) {
+                    archive.getInputStream(entry).withCloseable { input ->
+                        def header = new DataInputStream(input)
+                        assert header.readInt() == (int)0xCAFEBABE
+                        header.readUnsignedShort()
+                        assert header.readUnsignedShort() == 55
+                    }
+                }
+            }
+        }
+        println "Release checks passed: ${project.version}, ${image.width}x${image.height} icon, Java11 plugin-only JAR."
+    }
+}
+tasks.named('check') { dependsOn tasks.named('verifyRelease') }

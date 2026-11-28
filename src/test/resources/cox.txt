@@ -1,0 +1,1 @@
+banktaglayoutsplugin:cox,13441:52,13441:66,3024:44,banktag:cox,20851,13441,-3024
