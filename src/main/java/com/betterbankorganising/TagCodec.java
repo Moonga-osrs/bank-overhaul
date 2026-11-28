@@ -33,7 +33,7 @@ public final class TagCodec
             }
             catch (RuntimeException ex)
             {
-                throw new IllegalArgumentException("Invalid Better banking export (v1).", ex);
+                throw new IllegalArgumentException("Invalid Bank Overhaul export (v1).", ex);
             }
         }
         return decodeLegacy(value);

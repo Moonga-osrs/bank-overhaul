@@ -68,7 +68,7 @@ public class BankConflictWarning extends Overlay
         net.runelite.api.Point mouse = client.getMouseCanvasPosition();
         if (!client.isMenuOpen() && mouse != null && bounds.contains(mouse.getX(), mouse.getY()))
             tooltips.add(new Tooltip("Disable these plugins:<br>" + String.join("<br>", active)
-                + "<br>Better banking may behave incorrectly while they are enabled."));
+                + "<br>Bank Overhaul may behave incorrectly while they are enabled."));
         return null;
     }
 }

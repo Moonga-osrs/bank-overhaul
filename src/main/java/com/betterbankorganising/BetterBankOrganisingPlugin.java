@@ -72,9 +72,9 @@ import com.betterbankorganising.tabs.TabSprites;
 import net.runelite.client.util.Text;
 
 @PluginDescriptor(
-	name = "Better banking",
-    internalName = "better-banking",
-	description = "Bank tags, layouts and folder organisation in one plugin",
+	name = "Bank Overhaul",
+    internalName = "bank-overhaul",
+	description = "Manage bank tabs, folders, layouts and potion storage.",
     conflicts = {"Bank Tags", "Bank Tag Layouts", "Bank Tag Folders", "Potion Storage", "Bank Screenshot"},
 	tags = {"searching", "tagging"}
 )
@@ -134,7 +134,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
         graphics.fillRect(2, 6, 20, 15);
         graphics.fillRect(2, 3, 9, 4);
         graphics.dispose();
-        navigation = net.runelite.client.ui.NavigationButton.builder().tooltip("Better banking").icon(image).priority(6).panel(libraryPanel).build();
+        navigation = net.runelite.client.ui.NavigationButton.builder().tooltip("Bank Overhaul").icon(image).priority(6).panel(libraryPanel).build();
         syncSidePanel();
         saveLibrary();
     }

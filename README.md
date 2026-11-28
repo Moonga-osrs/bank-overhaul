@@ -1,8 +1,8 @@
-# Better banking
+# Bank Overhaul
 
-Bank tabs, item layouts, folders and organised Potion Storage in one plugin.
+Manage bank tabs, folders, layouts and potion storage.
 
-Version 1.0.1 is the current v1 source release, submitted for RuneLite Plugin Hub review. It is not yet approved or available in the official Hub.
+Version 1.0.2 is the current v1 source release, submitted for RuneLite Plugin Hub review. It is not yet approved or available in the official Hub.
 
 ## Features
 
@@ -16,7 +16,7 @@ Version 1.0.1 is the current v1 source release, submitted for RuneLite Plugin Hu
 
 ## Support
 
-Report bugs or feature requests through [GitHub Issues](https://github.com/Moonga-osrs/better-banking/issues). Include the plugin/RuneLite version and steps to reproduce; do not attach account credentials or private profile files.
+Report bugs or feature requests through [GitHub Issues](https://github.com/Moonga-osrs/bank-overhaul/issues). Include the plugin/RuneLite version and steps to reproduce; do not attach account credentials or private profile files.
 
 ## Getting started
 
@@ -34,7 +34,7 @@ Right-click a tab and choose Remove. The choices are Tab and tag from all items,
 
 ## Reset
 
-The native Reset action removes all Better banking tabs, item tags, layouts, folders and saved library data in the selected RuneLite profile. It also clears the current-account potion preferences/placements owned by this plugin. Other accounts and the source Bank Tags/Bank Tag Layouts configuration are retained. After clearing stored data, the plugin reapplies RuneLite configuration defaults so native dropdowns remain usable. Startup also repairs missing/invalid defaults left by earlier versions, preserving valid preferences. Nothing is automatically reimported after a reset; the empty-bank import button appears again. Use Import and confirm Yes if you want to copy your original RuneLite tabs back.
+The native Reset action removes all Bank Overhaul tabs, item tags, layouts, folders and saved library data in the selected RuneLite profile. It also clears the current-account potion preferences/placements owned by this plugin. Other accounts and the source Bank Tags/Bank Tag Layouts configuration are retained. After clearing stored data, the plugin reapplies RuneLite configuration defaults so native dropdowns remain usable. Startup also repairs missing/invalid defaults left by earlier versions, preserving valid preferences. Nothing is automatically reimported after a reset; the empty-bank import button appears again. Use Import and confirm Yes if you want to copy your original RuneLite tabs back.
 
 Group All tabs on combines every tab into one grid without folder separators. Off displays folder-name headings. New profiles default to the combined grid; saved switch values are not migrated.
 
@@ -66,7 +66,7 @@ The repository includes a GitHub Actions build that runs the regression suite an
 
 ## Name and compatibility
 
-The display name is Better banking from version 0.21.0. The Java package, saved configuration groups and clipboard format retain their previous identifiers so existing tabs, folders and settings continue to load. RuneLite requires the internal plugin identity to match the Hub entry: better-banking. Install this as an update to the existing plugin, rather than enabling a second copy.
+The plugin is named Bank Overhaul from version 1.0.2. The Java package, saved configuration groups and clipboard format retain their previous identifiers so existing tabs, folders and settings continue to load. RuneLite requires the internal plugin identity to match the Hub entry: bank-overhaul. Install this as an update to the existing plugin, rather than enabling a second copy.
 
 ## License and attribution
 
