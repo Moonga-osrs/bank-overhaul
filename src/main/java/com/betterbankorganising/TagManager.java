@@ -48,6 +48,8 @@ public class TagManager
 	private final ConfigManager configManager;
 	private final ItemManager itemManager;
 	private final Map<String, BankTag> customTags = new HashMap<>();
+    @Inject private ItemReplacementRules replacements;
+    @Inject private net.runelite.api.Client client;
 
 	@Inject
 	private TagManager(
@@ -115,10 +117,33 @@ public class TagManager
 
 	boolean findTag(int itemId, String search)
 	{
+        int canonical = itemManager.canonicalize(Math.abs(itemId));
+        net.runelite.api.ItemContainer bank = client == null ? null : client.getItemContainer(net.runelite.api.gameval.InventoryID.BANK);
+        if (replacements != null && replacements.enabled(canonical) && bank != null)
+        {
+            // A related item inherits visibility, never membership. Show just the chosen owned state.
+            for (int requested : replacements.candidates(canonical))
+                if (hasDirectTag(requested, search) && replacements.firstOwned(requested, bank::count) == canonical) return true;
+            return false;
+        }
+		return hasDirectTag(itemId, search);
+	}
+
+    private boolean hasDirectTag(int itemId, String search)
+    {
 		Collection<String> tags = getTags(itemId, false);
 		tags.addAll(getTags(itemId, true));
 		return tags.stream().anyMatch(tag -> tag.startsWith(Text.standardize(search)));
-	}
+    }
+
+    /** Original request for a displayed counterpart, used only if a newly tagged item needs a layout slot. */
+    public int requestedItemFor(int itemId, String tag)
+    {
+        int canonical = itemManager.canonicalize(Math.abs(itemId));
+        if (replacements == null || !replacements.enabled(canonical) || hasDirectTag(canonical, tag)) return canonical;
+        for (int requested : replacements.candidates(canonical)) if (hasDirectTag(requested, tag)) return requested;
+        return canonical;
+    }
 
 	public List<Integer> getItemsForTag(String tag)
 	{

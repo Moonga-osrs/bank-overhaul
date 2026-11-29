@@ -87,14 +87,15 @@ public final class SetupToolbar
         int cameraX = anchorPosition == null ? left + 1 : anchorPosition.getX() - origin.getX() + (anchor.getWidth() - 39) / 2;
         int cameraY = (anchorPosition == null ? bottom : anchorPosition.getY()) - origin.getY() - CAMERA_STRIP_SPACE;
         boolean underTabs = settings.screenshotButtonPosition() != ScreenshotButtonPosition.IN_BANK;
+        boolean cameraEnabled = settings.screenshotButtonPosition() != ScreenshotButtonPosition.OFF;
         if (underTabs)
         {
             box(camera, cameraX, cameraY, 39, 40);
             box(cameraIcon, cameraX + 9, cameraY + 10, 20, 20);
         }
         else box(camera, left + content.getWidth() - 25, bottom - origin.getY() - 25, 20, 20);
-        cameraIcon.setHidden(!underTabs);
-        camera.setName(active == null ? "Bank" : "<col=ff981f>" + active + "</col>"); camera.setHidden(false);
+        cameraIcon.setHidden(!cameraEnabled || !underTabs);
+        camera.setName(active == null ? "Bank" : "<col=ff981f>" + active + "</col>"); camera.setHidden(!cameraEnabled);
         net.runelite.api.Point mouse = client.getMouseCanvasPosition();
         Rectangle cameraBounds = camera.getBounds();
         boolean cameraHover = mouse != null && cameraBounds != null && cameraBounds.contains(mouse.getX(), mouse.getY());
@@ -166,6 +167,9 @@ public final class SetupToolbar
         for (int id : new int[]{InterfaceID.Bankmain.POTIONSTORE_BUTTON, InterfaceID.Bankmain.INCINERATOR_TARGET,
             InterfaceID.Bankmain.POPUP_BUTTON_OUT, InterfaceID.Bankmain.GIM_STORAGE})
         {
+            if (id == InterfaceID.Bankmain.POTIONSTORE_BUTTON && settings.potionStorageButtonPosition() != null
+                && settings.potionStorageButtonPosition() != PotionStorageButtonPosition.SHOW
+                && client.getVarbitValue(VarbitID.BANK_CURRENTTAB) != 15) continue;
             Widget candidate = client.getWidget(id);
             if (candidate == null || candidate.isHidden() || candidate.getCanvasLocation() == null) continue;
             if (top == null || candidate.getCanvasLocation().getY() < top.getCanvasLocation().getY()) top = candidate;

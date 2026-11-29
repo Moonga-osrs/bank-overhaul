@@ -172,14 +172,20 @@ public class SetupToolbarTest
         assertEquals(39, camera.getWidth()); assertEquals(40, camera.getHeight());
         assertFalse(children.get(5).isHidden());
         assertEquals(storageButton.getBounds().getMinY() - 6, camera.getBounds().getMaxY(), 0);
+        when(settings.screenshotButtonPosition()).thenReturn(ScreenshotButtonPosition.OFF);
+        events.post(new BeforeRender());
+        assertTrue(camera.isHidden()); assertTrue(children.get(5).isHidden());
+        events.post(inBankPicture); verify(plugin, times(3)).takeCurrentTabScreenshot();
+        when(settings.screenshotButtonPosition()).thenReturn(ScreenshotButtonPosition.UNDER_TABS);
+        events.post(new BeforeRender()); assertFalse(camera.isHidden());
         verify(client, never()).setVarbit(anyInt(), anyInt());
         toolbar.restore(); assertEquals(360, content.getHeight()); assertEquals(320, scrollbar.getHeight());
         events.unregister(toolbar);
     }
 
-    @Test public void cameraDefaultsUnderTabs()
+    @Test public void cameraDefaultsInsideBank()
     {
-        assertEquals(ScreenshotButtonPosition.UNDER_TABS, mock(BankTagsConfig.class, CALLS_REAL_METHODS).screenshotButtonPosition());
+        assertEquals(ScreenshotButtonPosition.IN_BANK, mock(BankTagsConfig.class, CALLS_REAL_METHODS).screenshotButtonPosition());
     }
 
     private MenuOptionClicked menu(Widget widget, String option)

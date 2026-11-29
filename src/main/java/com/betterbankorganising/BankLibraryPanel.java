@@ -44,7 +44,7 @@ public final class BankLibraryPanel extends PluginPanel
         setLayout(new BorderLayout(0, 8));
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        top.add(new JLabel("Bank Overhaul 1.0.5"));
+        top.add(new JLabel("Bank Overhaul 1.1.0"));
         top.add(new JLabel("Tabs + layouts + folders"));
         top.add(new JLabel("Open your bank to use a setup."));
         button(top, "Create folder", () -> folderActions.create(null));

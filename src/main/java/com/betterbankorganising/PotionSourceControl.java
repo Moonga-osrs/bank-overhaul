@@ -52,11 +52,12 @@ public final class PotionSourceControl
         config.unsetConfiguration(BetterBankOrganisingPlugin.CONFIG_GROUP, "potionSourceFallback");
     }
 
-    @Subscribe
+    @Subscribe(priority = -18)
     public void onBeforeRender(BeforeRender event)
     {
         Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE), button = client.getWidget(InterfaceID.Bankmain.POTIONSTORE_BUTTON);
-        if (bank == null || bank.isHidden() || button == null || button.isHidden() || client.getGameState() != GameState.LOGGED_IN)
+        button = displayedButton(button);
+        if (bank == null || bank.isHidden() || button == null || client.getGameState() != GameState.LOGGED_IN)
         { if (mark != null) mark.setHidden(true); return; }
         if (root != bank || mark == null || root.getChild(mark.getIndex()) != mark)
         {
@@ -79,7 +80,7 @@ public final class PotionSourceControl
         if (event.getActionParam1() != InterfaceID.Bankmain.POTIONSTORE_BUTTON || event.getIdentifier() != 1
             || event.getMenuEntry().getType() != MenuAction.CC_OP) return;
         Widget button = client.getWidget(InterfaceID.Bankmain.POTIONSTORE_BUTTON);
-        if (button == null || button.isHidden()) return;
+        if (button == null || displayedButton(button) == null) return;
         if (!client.isMenuOpen() && actions.size() > 64) actions.clear();
         boolean target = !preferences.takeFromStorage();
         int token = nextToken++;
@@ -101,7 +102,7 @@ public final class PotionSourceControl
         event.consume();
         Widget button = client.getWidget(InterfaceID.Bankmain.POTIONSTORE_BUTTON);
         if (selected == null || selected.profile != profile() || !Objects.equals(selected.account, config.getRSProfileKey())
-            || client.getGameState() != GameState.LOGGED_IN || button == null || button != selected.button || button.isHidden()
+            || client.getGameState() != GameState.LOGGED_IN || button == null || button != selected.button || displayedButton(button) == null
             || !Objects.equals(event.getMenuOption(), selected.enabled ? OPEN : CLOSE)) return;
         config.setConfiguration(BetterBankOrganisingPlugin.CONFIG_GROUP, "takeFromStorage", selected.enabled);
         refresh = true;
@@ -126,4 +127,7 @@ public final class PotionSourceControl
     public void onWidgetClosed(WidgetClosed event) { if (event.getGroupId() == InterfaceID.BANKMAIN && event.isUnload()) restore(); }
 
     public void restore() { if (mark != null) mark.setHidden(true); root = mark = null; actions.clear(); refresh = false; }
+
+    private Widget displayedButton(Widget button)
+    { return button == null || button.isHidden() ? null : button; }
 }

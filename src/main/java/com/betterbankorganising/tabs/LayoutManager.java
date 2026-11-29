@@ -103,6 +103,8 @@ public class LayoutManager
 	private final PotionStorage potionStorage;
 	private final EventBus eventBus;
 	private final ConfigManager configManager;
+    @Inject private com.betterbankorganising.ItemReplacementRules replacements;
+    @Inject private com.betterbankorganising.TagManager replacementTags;
 
 	private final List<PluginAutoLayout> autoLayouts = new ArrayList<>();
     private final java.util.Map<Widget, Integer> nativePlaceholders = new java.util.IdentityHashMap<>();
@@ -214,6 +216,7 @@ public class LayoutManager
 
 		ItemMatcher[] matchers = {
 			this::matchExact,
+            this::matchReplacement,
 			this::matchPlaceholder,
 			potionStorage::matches,
 			this::matchesVariant
@@ -282,6 +285,19 @@ public class LayoutManager
 			drawItem(l, c, bank, bankItemId, pos);
 		}
 
+        // Additional states/cosmetics share the requested slot, without becoming saved layout entries.
+        if (replacements != null)
+        {
+            Set<Integer> explicit = new LinkedHashSet<>();
+            for (int id : layout) if (id > 0) explicit.add(itemManager.canonicalize(id));
+            for (int requested : explicit)
+            {
+                if (!replacements.enabled(requested)) continue;
+                Set<Integer> alternatives = new LinkedHashSet<>(replacements.candidates(requested));
+                bankItems.removeIf(id -> alternatives.contains(itemManager.canonicalize(id)));
+            }
+        }
+
 		int insertionSlot = (plugin.getOptions() & BankTagsService.OPTION_ITEMS_NOT_IN_LAYOUT_AT_BOTTOM) != 0 ? l.lastItemIndex() : -1;
 		boolean modified = false;
 		// Items from the bank but not in the layout.
@@ -310,6 +326,7 @@ public class LayoutManager
 			}
 
 			int layoutItemId = itemManager.canonicalize(itemId);
+            if (replacementTags != null) layoutItemId = replacementTags.requestedItemFor(layoutItemId, l.getTag());
 			l.addItemAfter(layoutItemId, insertionSlot);
 			modified = true;
 		}
@@ -561,8 +578,24 @@ public class LayoutManager
 
 	private int matchExact(Set<Integer> bank, int itemId)
 	{
+        if (replacements != null && replacements.enabled(itemManager.canonicalize(itemId)))
+        {
+            ItemContainer contents = client.getItemContainer(InventoryID.BANK);
+            if (contents == null || contents.count(itemId) <= 0 || replacements.preferUsable(itemManager.canonicalize(itemId))) return -1;
+        }
 		return bank.contains(itemId) ? itemId : -1;
 	}
+
+    int matchReplacement(Set<Integer> bank, int itemId)
+    {
+        int canonical = itemManager.canonicalize(itemId);
+        if (replacements == null || !replacements.enabled(canonical)) return -1;
+        ItemContainer contents = client.getItemContainer(InventoryID.BANK);
+        if (contents == null) return -1;
+        for (int candidate : replacements.candidates(canonical))
+            if (bank.contains(candidate) && contents.count(candidate) > 0) return candidate;
+        return -1;
+    }
 
 	private int matchPlaceholder(Set<Integer> bank, int itemId)
 	{
@@ -577,6 +610,8 @@ public class LayoutManager
 
 	private int matchesVariant(Set<Integer> bank, int itemId)
 	{
+        // These explicit families obey their own switches and order, rather than the broad mapping.
+        if (replacements != null && replacements.managed(itemManager.canonicalize(itemId))) return -1;
 		int baseId = ItemVariationMapping.map(itemId);
 		Collection<Integer> variations = ItemVariationMapping.getVariations(baseId);
 		if (variations.size() > 1)

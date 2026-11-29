@@ -175,6 +175,8 @@ public class TabInterface
 	private Widget upButton;
 	private Widget downButton;
 	private Widget newTab;
+    private java.util.List<TagTab> stripRows()
+    { return plugin.bankRows(tabManager.getTabs()); }
 
 	@Inject
 	TabInterface(
@@ -670,7 +672,8 @@ public class TabInterface
 					.onClick(this::opDuplicateItem);
 			}
 
-			if (activeLayout != null && activeLayout.count(itemManager.canonicalize(event.getItemId())) > 1)
+			if (activeLayout != null && activeLayout.getItemAtPos(event.getActionParam0()) > 0
+                && activeLayout.count(activeLayout.getItemAtPos(event.getActionParam0())) > 1)
 			{
 				client.createMenuEntry(index)
 					.setParam0(event.getActionParam0())
@@ -749,7 +752,9 @@ public class TabInterface
 
 	private void opDuplicateItem(MenuEntry e)
 	{
-		int id = itemManager.canonicalize(e.getItemId());
+        if (activeLayout == null || (activeOptions & BankTagsService.OPTION_ALLOW_MODIFICATIONS) == 0) return;
+        int id = activeLayout.getItemAtPos(e.getParam0());
+        if (id <= 0) return;
 		log.debug("Duplicate item {} at {}", itemManager.getItemComposition(id).getName(), e.getParam0());
 		activeLayout.addItemAfter(id, e.getParam0());
 		layoutManager.saveLayout(activeLayout);
@@ -902,6 +907,17 @@ public class TabInterface
 
     boolean reorderRowDrop(Widget source, Widget destination)
     {
+        if (config.shiftDragIntoFolders() && client.isKeyPressed(KeyCode.KC_SHIFT)
+            && !isFolderWidget(source) && isFolderWidget(destination))
+        {
+            String folder = Text.removeTags(destination.getName()).substring(FolderTab.TARGET_PREFIX.length());
+            String tag = Text.removeTags(source.getName());
+            if (!TAGTABS.equals(tag) && plugin.bankFolderNames().contains(folder))
+            {
+                plugin.moveBankTab(tag, folder);
+                return true;
+            }
+        }
         return plugin.reorderBankEntry(Text.removeTags(source.getName()), Text.removeTags(destination.getName()),
             client.getVarbitValue(VarbitID.BANK_INSERTMODE) != 0);
     }
@@ -1087,7 +1103,7 @@ public class TabInterface
 	{
 		tabScrollOffset += d;
 
-		int maxScroll = plugin.bankRows(tabManager.getTabs()).size() - tabCount;
+		int maxScroll = stripRows().size() - tabCount;
 		if (tabScrollOffset > maxScroll)
 		{
 			tabScrollOffset = maxScroll;
@@ -1160,6 +1176,9 @@ public class TabInterface
         for (int id : new int[]{InterfaceID.Bankmain.INCINERATOR_TARGET, InterfaceID.Bankmain.POPUP_BUTTON_OUT,
             InterfaceID.Bankmain.GIM_STORAGE, InterfaceID.Bankmain.POTIONSTORE_BUTTON})
         {
+            if (id == InterfaceID.Bankmain.POTIONSTORE_BUTTON && config.potionStorageButtonPosition() != null
+                && config.potionStorageButtonPosition() != com.betterbankorganising.PotionStorageButtonPosition.SHOW
+                && client.getVarbitValue(VarbitID.BANK_CURRENTTAB) != 15) continue;
             Widget control = client.getWidget(id);
             if (control == null || control.isHidden()) continue;
             net.runelite.api.Point position = control.getCanvasLocation();
@@ -1177,7 +1196,7 @@ public class TabInterface
             }
             height = Math.min(height, top);
         }
-        if (config.screenshotButtonPosition() != com.betterbankorganising.ScreenshotButtonPosition.IN_BANK)
+        if (config.screenshotButtonPosition() == null || config.screenshotButtonPosition() == com.betterbankorganising.ScreenshotButtonPosition.UNDER_TABS)
             height -= com.betterbankorganising.SetupToolbar.CAMERA_STRIP_SPACE + MARGIN;
         return height;
     }
@@ -1370,12 +1389,15 @@ public class TabInterface
 		// remove the tabs but keep the buttons and scroll component
 		parent.setChildren(Arrays.copyOf(parent.getChildren(), TAGTAB_CHILD_OFFSET));
 
-		var tabs = plugin.bankRows(tabManager.getTabs());
+		var tabs = stripRows();
 		for (TagTab tab : tabs)
 		{
 			FolderTab folder = tab instanceof FolderTab ? (FolderTab) tab : null;
+			int backgroundSprite = (tab.getTag().equals(activeTag) || folder != null && folder.expanded
+                ? TabSprites.TAB_BACKGROUND_ACTIVE : TabSprites.TAB_BACKGROUND).getSpriteId();
+
 			Widget background = createGraphic(parent, ColorUtil.wrapWithColorTag(tab.getTag(), HILIGHT_COLOR),
-				(tab.getTag().equals(activeTag) || (folder != null && folder.expanded) ? TabSprites.TAB_BACKGROUND_ACTIVE : TabSprites.TAB_BACKGROUND).getSpriteId(),
+				backgroundSprite,
 				-1, TAB_WIDTH, TAB_HEIGHT, MARGIN, -1);
 
 			Widget icon = createGraphic(

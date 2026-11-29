@@ -32,8 +32,27 @@ import net.runelite.client.config.ConfigSection;
 @ConfigGroup("betterbankorganising-engine")
 public interface BankTagsConfig extends Config
 {
-    @ConfigSection(name = "Bank settings", description = "Bank tabs, layouts and folders", position = 10, closedByDefault = false)
+    @ConfigSection(name = "Bank settings", description = "General bank controls", position = 10, closedByDefault = false)
     String BANK_SETTINGS = "bankSettings";
+
+    @ConfigSection(name = "Bank tab settings", description = "Tabs, folders, layouts and item alternatives", position = 15, closedByDefault = true)
+    String BANK_TAB_SETTINGS = "bankTabSettings";
+
+    @ConfigItem(keyName = "upgradePath", name = "Upgrade path",
+        description = "Temporarily show an owned item from the configured equipment or cape/max-cape path in the same slot. Keeps the saved item unchanged.", position = 12, section = BANK_TAB_SETTINGS)
+    default boolean upgradePath() { return true; }
+
+    @ConfigItem(keyName = "cosmeticReplacements", name = "Cosmetic replacements",
+        description = "Temporarily show an owned normal or cosmetic counterpart in the same slot, in either direction. Keeps the saved item unchanged.", position = 13, section = BANK_TAB_SETTINGS)
+    default boolean cosmeticReplacements() { return true; }
+
+    @ConfigItem(keyName = "iDoHaveIt", name = "BUT I DO HAVE IT",
+        description = "Temporarily show an owned equivalent: Amulet of the damned used/full, or the same imbued item from Nightmare Zone, Soul Wars or Emir's Arena. Works both ways.", position = 14, section = BANK_TAB_SETTINGS)
+    default boolean iDoHaveIt() { return true; }
+
+    @ConfigItem(keyName = "barrowsAndMoons", name = "BETA Barrows & moons",
+        description = "One layout slot per armour piece: requested state, then 75, 50, 25, new, 100, and broken last. Moons: used, new, broken.", position = 15, section = BANK_TAB_SETTINGS)
+    default boolean barrowsAndMoons() { return false; }
 
     @ConfigSection(name = "Potion Storage settings", description = "Potion organisation and withdrawal sources", position = 20, closedByDefault = false)
     String POTION_SETTINGS = "potionSettings";
@@ -44,7 +63,7 @@ public interface BankTagsConfig extends Config
 
     @ConfigItem(keyName = "takeFromStorage", name = "Take from storage",
         description = "On: use Potion Storage, falling back to Bank when empty. Off: use Bank only. The bank check/cross changes this same setting.", position = 14, section = POTION_SETTINGS)
-    default boolean takeFromStorage() { return false; }
+    default boolean takeFromStorage() { return true; }
 
     @ConfigItem(keyName = "organisePotionStorage", name = "Organise potion storage",
         description = "Group potion storage into combat, utility, antifire, antidotes, skilling, mixes, other and unfinished potions.", position = 10, section = POTION_SETTINGS)
@@ -74,22 +93,34 @@ public interface BankTagsConfig extends Config
     default boolean importFromFiles() { return false; }
 
     @ConfigItem(keyName = "groupAllTagTabs", name = "Group All tabs",
-        description = "On: show all tabs together without folder lines. Off: show tabs under their folder headings.", position = 5, section = BANK_SETTINGS)
-    default boolean groupAllTagTabs() { return true; }
+        description = "On: show all tabs together without folder lines. Off: show tabs under their folder headings.", position = 5, section = BANK_TAB_SETTINGS)
+    default boolean groupAllTagTabs() { return false; }
 
     @ConfigItem(keyName = "smoothBankScrolling", name = "Smooth bank scrolling",
         description = "Animate mouse-wheel scrolling in the bank. Scrollbar dragging stays immediate. Independent of Potion Storage scrolling.", position = 6, section = BANK_SETTINGS)
-    default boolean smoothBankScrolling() { return false; }
+    default boolean smoothBankScrolling() { return true; }
 
     @ConfigItem(keyName = "screenshotButtonPosition", name = "Screenshot button position",
-        description = "Place the screenshot button inside the bank or in the left column under the tabs.", position = 7, section = BANK_SETTINGS)
-    default ScreenshotButtonPosition screenshotButtonPosition() { return ScreenshotButtonPosition.UNDER_TABS; }
+        description = "Place the screenshot button inside the bank, under the tabs, or turn the button off. Screenshot menu actions remain available.", position = 7, section = BANK_SETTINGS)
+    default ScreenshotButtonPosition screenshotButtonPosition() { return ScreenshotButtonPosition.IN_BANK; }
+
+    @ConfigItem(keyName = "shiftDragIntoFolders", name = "Shift + drag tab into folder",
+        description = "Hold Shift while dropping a tab onto a folder to put it inside. Ordinary dragging still reorders tabs and folders.", position = 8, section = BANK_TAB_SETTINGS)
+    default boolean shiftDragIntoFolders() { return true; }
+
+    @ConfigItem(keyName = "shiftBankInventoryActions", name = "Shift-click bank inventory actions",
+        description = "While banking, hold Shift to Eat/Wield/Drink/Configure/etc. instead of depositing. Enable Eat/Wield/Etc. in the Jagex bank settings too.", position = 9, section = BANK_SETTINGS)
+    default boolean shiftBankInventoryActions() { return false; }
+
+    @ConfigItem(keyName = "potionStorageButtonPosition", name = "Potion Storage button",
+        description = "Show or hide the native Potion Storage button. Close remains available while Potion Storage is open.", position = 9, section = POTION_SETTINGS)
+    default PotionStorageButtonPosition potionStorageButtonPosition() { return PotionStorageButtonPosition.SHOW; }
 
 	@ConfigItem(
 		keyName = "useTabs",
 		name = "Use tabs",
 		description = "Enable the ability to add tabs to your bank which allow fast access to tags.",
-		position = 1, section = BANK_SETTINGS
+		position = 1, section = BANK_TAB_SETTINGS
 	)
 	default boolean tabs()
 	{
@@ -100,7 +131,7 @@ public interface BankTagsConfig extends Config
 		keyName = "rememberTab",
 		name = "Remember last tab",
 		description = "Enable the ability to remember last tab when closing/opening the bank.",
-		position = 2, section = BANK_SETTINGS
+		position = 2, section = BANK_TAB_SETTINGS
 	)
 	default boolean rememberTab()
 	{

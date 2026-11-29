@@ -81,6 +81,8 @@ import net.runelite.client.util.Text;
 public class BetterBankOrganisingPlugin extends Plugin implements BankTagsService
 {
     @Inject private TabSpriteRegistry tabSpriteRegistry;
+    @Inject private BankInventoryActions bankInventoryActions;
+    @Inject private PotionStorageButton potionStorageButton;
     @Inject private BankConflictWarning conflictWarning;
     @Inject private RuneLiteImportConfirmation runeLiteImportConfirmation;
     private boolean runeLiteConfirmationPending;
@@ -797,6 +799,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
                 || !java.util.Objects.equals(account, configManager.getRSProfileKey())) return;
             layoutManager.restorePotionOrganisation();
             potionBankView.restore();
+            potionStorageButton.restore();
             setupToolbar.restore();
             potionSourceControl.restore();
             bankScroll.restore();
@@ -818,6 +821,8 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 		cleanConfig();
 		tabSpriteRegistry.register();
 		eventBus.register(tabInterface);
+        eventBus.register(bankInventoryActions);
+        eventBus.register(potionStorageButton);
 		layoutManager.register();
 		eventBus.register(potionBankView);
         eventBus.register(setupToolbar);
@@ -832,6 +837,8 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 		overlayManager.remove(conflictWarning);
 		stopLibrary();
 		eventBus.unregister(tabInterface);
+        eventBus.unregister(bankInventoryActions);
+        eventBus.unregister(potionStorageButton);
 		layoutManager.unregister();
 		eventBus.unregister(potionBankView);
         eventBus.unregister(setupToolbar);
@@ -843,6 +850,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 			// and then reinit the bank.
 			layoutManager.restorePotionOrganisation();
 			potionBankView.restore();
+            potionStorageButton.restore();
             setupToolbar.restore();
             potionSourceControl.restore();
             bankScroll.restore();
@@ -1107,6 +1115,11 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 	public void onConfigChanged(ConfigChanged configChanged)
 	{
         if (resetting && CONFIG_GROUP.equals(configChanged.getGroup())) return;
+        if (CONFIG_GROUP.equals(configChanged.getGroup()) && java.util.Arrays.asList("upgradePath", "cosmeticReplacements", "iDoHaveIt", "barrowsAndMoons").contains(configChanged.getKey()))
+        {
+            long session = librarySession;
+            clientThread.invokeLater(() -> { if (running && session == librarySession) bankSearch.layoutBank(); });
+        }
         if (CONFIG_GROUP.equals(configChanged.getGroup()) && "sidePanel".equals(configChanged.getKey())) syncSidePanel();
         if (configChanged.getGroup().equals(CONFIG_GROUP) && configChanged.getKey().equals("groupAllTagTabs"))
             clientThread.invokeLater(() -> { if (running) tabInterface.refreshFolderRows(); });

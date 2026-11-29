@@ -50,9 +50,9 @@ public class BankScrollTest
         return scroll.onWheel(event);
     }
 
-    @Test public void defaultOffPassesNativeInputAndEnabledBankScrollEasesUsingBankScrollbar()
+    @Test public void disabledPassesNativeInputAndEnabledBankScrollEasesUsingBankScrollbar()
     {
-        assertFalse(new BankTagsConfig() { public void position(int n) {} public void tab(String value) {} }.smoothBankScrolling());
+        assertTrue(new BankTagsConfig() { public void position(int n) {} public void tab(String value) {} }.smoothBankScrolling());
         frame(); assertFalse(wheel(200, 150, 1).isConsumed()); frame(); assertEquals(0, y[0]);
         when(config.smoothBankScrolling()).thenReturn(true); frame();
         assertTrue(wheel(200, 150, 1).isConsumed()); frame(); assertTrue(y[0] > 0 && y[0] < 36);

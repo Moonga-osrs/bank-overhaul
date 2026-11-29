@@ -52,10 +52,12 @@ public class ConfigResetDefaultsTest
         BankLibraryStore store = new BankLibraryStore(manager, new Gson()); store.capture();
         store.reset(); manager.setDefaultConfiguration(settings, false);
         // Native ConfigPanel calls Enum.valueOf with the raw stored value; it cannot use proxy defaults.
-        assertEquals(ScreenshotButtonPosition.UNDER_TABS, Enum.valueOf(ScreenshotButtonPosition.class,
+        assertEquals(ScreenshotButtonPosition.IN_BANK, Enum.valueOf(ScreenshotButtonPosition.class,
             manager.getConfiguration(BankLibraryStore.ENGINE, "screenshotButtonPosition")));
         assertEquals(DivinePotionOrder.SEPARATED_FIRST, Enum.valueOf(DivinePotionOrder.class,
             manager.getConfiguration(BankLibraryStore.ENGINE, "divinePotionOrder")));
+        assertEquals(PotionStorageButtonPosition.SHOW, Enum.valueOf(PotionStorageButtonPosition.class,
+            manager.getConfiguration(BankLibraryStore.ENGINE, "potionStorageButtonPosition")));
         assertTrue(store.names().isEmpty()); assertTrue(store.library.tabs.isEmpty());
         assertEquals("cox", values.get("banktags.tagtabs"));
     }
@@ -63,10 +65,12 @@ public class ConfigResetDefaultsTest
     @Test public void startupRepairFillsMissingOrInvalidSelectorsAndPreservesValidPreferences()
     {
         values.put(BankLibraryStore.ENGINE + ".screenshotButtonPosition", "INVALID_OLD_VALUE");
-        values.put(BankLibraryStore.ENGINE + ".smoothBankScrolling", "true");
+        values.put(BankLibraryStore.ENGINE + ".potionStorageButtonPosition", "LAST_IN_TABS");
+        values.put(BankLibraryStore.ENGINE + ".smoothBankScrolling", "false");
         manager.setDefaultConfiguration(settings, false);
-        assertEquals("UNDER_TABS", manager.getConfiguration(BankLibraryStore.ENGINE, "screenshotButtonPosition"));
+        assertEquals("IN_BANK", manager.getConfiguration(BankLibraryStore.ENGINE, "screenshotButtonPosition"));
+        assertEquals("SHOW", manager.getConfiguration(BankLibraryStore.ENGINE, "potionStorageButtonPosition"));
         assertEquals("SEPARATED_FIRST", manager.getConfiguration(BankLibraryStore.ENGINE, "divinePotionOrder"));
-        assertEquals("true", manager.getConfiguration(BankLibraryStore.ENGINE, "smoothBankScrolling"));
+        assertEquals("false", manager.getConfiguration(BankLibraryStore.ENGINE, "smoothBankScrolling"));
     }
 }

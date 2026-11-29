@@ -1,6 +1,6 @@
 # Bank Overhaul manual release checks
 
-Release: 1.0.5. The owner accepted the Moonga-tested version for initial submission. This ordinary-client regression checklist remains open; automated tests and owner acceptance do not mark individual cases as passed.
+Source version: 1.2.5; current merged RuneLite Hub descriptor: 1.0.5. The owner accepted the Moonga-tested version for initial submission. This ordinary-client regression checklist remains open; automated tests and owner acceptance do not mark individual cases as passed.
 
 Run `./gradlew runIsolated` with Java 11 (Windows: `gradlew.bat runIsolated`). This starts the ordinary RuneLite development client with an empty home under `build/test-home`. The player logs in and performs all game actions manually. Do not use a valuable existing profile for Reset tests. Do not enable the private build alongside this candidate.
 
@@ -30,3 +30,40 @@ Record the candidate version, RuneLite version, display mode and outcome for eac
 | Cleanup | Disable while a bank, setup preview, sidepanel or pending import is open. Controls/listeners disappear; no delayed action changes the bank or clipboard after disable. | Pending |
 
 Moonga testing is useful but does not replace this ordinary-client check. Re-run affected cases after a fix; keep the remaining results tied to the exact tested candidate.
+
+## Local 1.1.1 controls to check
+
+- Camera Off hides both camera layers, restores tab space and prevents stale camera clicks. Screenshot menu actions still work.
+- Shift-drop onto a folder moves only that tab inside; ordinary dragging and setting Off preserve reorder behavior. Folder dragging never nests folders.
+- Enable Shift-click bank inventory actions and native Eat/Wield/Etc. Test food, gear, potions and configurable items; release Shift and verify deposits resume. No action exists when the native extra operation is disabled or unavailable.
+- Cycle Potion Storage Show/Hide while the bank is open. Hide removes the native button and source marker; Show restores them. Native Close stays available inside Storage. Test locked/no-Storage accounts, bank reopen and plugin disable. Upgrading an old last-in-tabs value resets it to Show; no Storage tab remains.
+
+## Local1.2.0 item replacements
+
+- Enable Barrows & Moons and open a layout with a100 Barrows armour request. Test75,50,25,new,broken availability in that order. Test an empty100 placeholder alongside75, multiple owned states, withdrawal of the displayed item, and close/reopen. Confirm one slot and retained original layout ID. Repeat with used/new/broken Moons armour.
+- Enable Cosmetic replacements with a base requested and only its ornamented counterpart banked, then reverse them. Test both-present preference, zero-count placeholders, charged/uncharged separation and Ahrim/Echo Ahrim with both settings. Toggle both Off and confirm additional membership stops.
+- BUT I DO HAVE IT supports the used/full Amulet of the damned pair; test with the switch Off and On.
+
+## Local1.2.1 temporary replacements and upgrade paths
+
+- Save normal Ancestral body in a non-first layout slot, own only Twisted, and confirm Twisted is drawn in exactly that slot. Reverse the saved/owned IDs. Export/reopen and confirm the original request and memberships remain unchanged. Own both and check no extra inferred item appears; withdraw the displayed item and verify its actual bank stack updates.
+- Test each supplied bracelet/necklace/amulet path with the original, intermediate, final-only and earlier-only states. Keep the original if owned; otherwise follow subsequent steps, then preceding steps if needed. Enable Cosmetic replacements as well and check explicit path order wins. Toggle Off and verify original membership/layout restoration.
+- Test a tab without a custom layout for single selected visibility, and an enabled layout missing a previously tagged request: initial layout insertion must retain the original request ID. Existing explicit multiple requests must remain saved.
+
+## Local1.2.2 Amulet of the damned
+
+Enable BUT I DO HAVE IT. Save the used amulet in a layout, own only full, and confirm full temporarily fills the exact saved slot. Own both: used wins. Reverse the saved/owned versions. Toggle Off, reopen and export: original layout IDs and memberships must remain unchanged. Withdraw the displayed version and verify the correct real bank stack. Test with only an empty original placeholder and no alternative.
+
+## Local1.2.3 duplication/settings sections
+
+With Take from storage On, keep a potion at quantity0 in the bank and doses in Storage. In an editable layout tab, Duplicate-item must create another copy. Test with a native placeholder (Release/Examine) and storage-only actions (Doses). Confirm both copies withdraw from Storage and Release/Examine still target the native placeholder. A selected different dose or temporary appearance must duplicate the original saved layout request. Open Bank tab settings and verify tab/folder/replacement controls, existing values and defaults; general bank and Potion Storage controls remain in their own sections.
+
+## Local1.2.4 imbued origins/capes
+
+Save an NMZ Berserker ring(i), own only SW, then only Arena: confirm one selected item in the original slot, unchanged export/membership and withdrawal of the displayed real stack. Reverse the request origin, own two alternatives, return the original and toggle Off. Check no unimbued/LMS ring, different mask charges, different helmet style or Salve enchantment appears.
+
+With Upgrade path On, test Fire cape -> Fire max cape and reverse, each god/imbued cape, assembler/Masori and their own max forms. No generic Max cape/hood or different cape style should match. Test charged Dizana quiver with only blessed, only max, and reverse to quiver, including usable locked forms; verify saved slot/ID, native withdrawal and normal restoration. Broken/mangled and uncharged quiver must not substitute. Existing potion duplication remains part of the regression suite.
+
+## Local1.2.5 defaults
+
+Check the README defaults table on a new test profile with no plugin settings. Existing explicit Off/On and screenshot positions must survive an update. Native reset restores the new defaults but still removes saved plugin data. BETA Barrows & moons remains Off and uses the unchanged barrowsAndMoons key. Potion Storage defaults follow visible order:Show,On,Off,Separated first,On,On. Do not reset a populated profile just to change preferences.

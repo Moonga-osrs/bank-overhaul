@@ -2,7 +2,7 @@
 
 Manage bank tabs, folders, layouts and potion storage.
 
-Version 1.0.5 adds the bank-chest button and stronger isolation of sprite registration and menu actions. It is submitted for RuneLite Plugin Hub review; approval is pending. See [COMPATIBILITY.md](COMPATIBILITY.md).
+Source release: 1.2.5. RuneLite Plugin Hub currently pins 1.0.5; its initial submission was merged. Publishing this GitHub source release does not update the Hub descriptor. This version includes the controls below; see [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Features
 
@@ -32,11 +32,21 @@ Bank Tags, Bank Tag Layouts, Bank Tag Folders, Potion Storage and Bank Screensho
 
 Right-click a tab and choose Remove. The choices are Tab and tag from all items, Tab only, Tags only and Cancel. Tags only removes that tag from every item and clears its layout positions, retaining the empty tab, its icon, folder and layout mode. Other tags and physical bank items are unchanged. The cleared state is saved immediately.
 
+## Bank controls
+
+Screenshot button position includes Off. This hides the camera button and releases its tab-column space; screenshot menu actions remain available.
+
+Shift + drag tab into folder is on by default. Hold Shift while dropping a tab onto a folder to move it inside. Without Shift, or with this setting off, dragging keeps the existing reorder behavior.
+
+Shift-click bank inventory actions is off by default. Enable it and the native Eat/Wield/Etc. option in the Jagex bank settings. While the bank is open, Shift promotes the existing extra operation for the hovered inventory item, including Eat, Wear/Wield, Drink, Configure and Invigorate where available. Missing actions are not invented and no automatic action is sent.
+
+Potion Storage button offers Show (default) and Hide. Hide removes the native closed-state button and its source marker. The native Close button remains available while Storage is open. Storage is never added to the tab list.
+
 ## Reset
 
 The native Reset action removes all Bank Overhaul tabs, item tags, layouts, folders and saved library data in the selected RuneLite profile. It also clears the current-account potion preferences/placements owned by this plugin. Other accounts and the source Bank Tags/Bank Tag Layouts configuration are retained. After clearing stored data, the plugin reapplies RuneLite configuration defaults so native dropdowns remain usable. Startup also repairs missing/invalid defaults left by earlier versions, preserving valid preferences. Nothing is automatically reimported after a reset; the empty-bank import button appears again. Use Import and confirm Yes if you want to copy your original RuneLite tabs back.
 
-Group All tabs on combines every tab into one grid without folder separators. Off displays folder-name headings. New profiles default to the combined grid; saved switch values are not migrated.
+Group All tabs on combines every tab into one grid without folder separators. Off displays folder-name headings. New profiles default to folder headings; saved switch values are not migrated.
 
 ## Potion Storage behavior
 
@@ -71,3 +81,55 @@ The plugin is named Bank Overhaul from version 1.0.2. The Java package, saved co
 ## License and attribution
 
 BSD 2-Clause. Modified RuneLite Bank Tags/layout code and Potion Storage code retain their original notices in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and in the distributed JAR. The repository icon was supplied by the plugin owner and is 48x72 pixels.
+
+## Item replacements
+
+Four replacement controls are under Bank tab settings. Upgrade path, Cosmetic replacements and BUT I DO HAVE IT default On; BETA Barrows & moons defaults Off. All four controls are implemented. BUT I DO HAVE IT covers Amulet of the damned (used/full) and the equivalent Nightmare Zone/Soul Wars/Emir's Arena versions of imbued items.
+
+Cosmetic replacements uses explicit ornament/recolour item-ID families, based on the [OSRS Wiki ornament-kit list](https://oldschool.runescape.wiki/w/Ornament_kit) and the RuneLite1.13.8 ItemID constants. Charge states, functional upgrades, unrelated same-name items and minigame copies are excluded. There is no live wiki request. The list is finite; unsupported cosmetics require an explicit mapping update.
+
+Barrows & Moons keeps one layout slot per saved armour item. Prefer the requested owned state, then Barrows75,50,25,new,100, and broken last. For a saved100 item this becomes100,75,50,25,new,broken. A saved broken request prefers usable states first. Moons has used,new,broken states, rather than separate percentage IDs. Additional owned states stay in the bank but do not become extra saved layout items. A zero-count placeholder never takes priority over an owned alternative. With both switches enabled, Ahrim/Echo Ahrim cosmetics and armour states compose. See [ITEM_REPLACEMENTS.md](ITEM_REPLACEMENTS.md) for scope and validation.
+
+All implemented replacement controls temporarily draw the selected owned item in the saved request's existing layout slot. They never replace the saved item ID or copy tags to the displayed item. Normal and cosmetic versions work in both directions, including Ancestral/Twisted Ancestral. The tab filter shows only the selected state for each tagged request; additional alternatives are not added as members. Existing separately tagged requests remain separate.
+
+Upgrade path includes these owner-supplied jewellery chains:
+
+- Tormented bracelet -> Tormented bracelet (or) -> Confliction gauntlets.
+- Necklace of anguish -> Necklace of anguish (or) -> Necklace of rupture.
+- Amulet of torture -> Amulet of torture (or) -> Amulet of rancour -> Amulet of rancour (s).
+
+Keep the requested item when owned. Otherwise try the subsequent steps in order, then earlier steps in reverse order if no subsequent item is owned. This permits fallback from the top of a chain to an earlier owned item. The requested item returns automatically when bank availability changes. Explicit chain order takes priority when Cosmetic replacements is also enabled.
+
+BUT I DO HAVE IT temporarily shows Amulet of the damned (full) when the saved used amulet is absent; it also supports the reverse direction. The original owned state wins if both exist. No extra tag membership or layout item is created. Default On.
+
+Bank tab settings is a separate collapsible section for Use tabs, Remember last tab, Group All tabs, Shift-drag into folders and the four item-replacement controls. General bank settings retain scrolling, screenshot position and Shift inventory actions. Potion Storage settings remain separate. Existing configuration keys/defaults are retained.
+
+Storage-backed potion layout items can be duplicated even when a bank entry exists only at quantity0. The duplicate copies the saved layout request rather than a temporarily displayed dose/variant. Release/Examine and native storage withdrawal remain available.
+
+Local1.2.4 adds38 explicit imbue-origin families under BUT I DO HAVE IT: all nine supported ring types (with separate suffering recoil states), Salve(i)/(ei), each Black mask charge state and each Slayer helmet style. Only the origin differs; unimbued items, LMS copies, colours and different charge states are kept separate. Amulet of the damned remains supported.
+
+Upgrade path also maps each of the14 original capes/devices to its corresponding max cape from the [Wiki variants list](https://oldschool.runescape.wiki/w/Max_cape#Variants). Dizana has its own path: Dizana's quiver -> Blessed Dizana's quiver -> Dizana's max cape. Usable locked versions are included beside the corresponding step. Broken/mangled, uncharged-quiver, max hoods and the generic max cape are not substitute steps. The request stays first, then subsequent steps, then preceding ones if needed. All matches remain temporary in the original layout slot.
+
+## Defaults (1.2.5)
+
+| Section | Setting | Default |
+| --- | --- | --- |
+| Bank | Smooth bank scrolling | On |
+| Bank | Screenshot button position | In bank |
+| Bank | Shift-click bank inventory actions | Off |
+| Bank tab | Use tabs | On |
+| Bank tab | Remember last tab | On |
+| Bank tab | Group All tabs | Off |
+| Bank tab | Shift + drag tab into folder | On |
+| Bank tab | Upgrade path | On |
+| Bank tab | Cosmetic replacements | On |
+| Bank tab | BUT I DO HAVE IT | On |
+| Bank tab | BETA Barrows & moons | Off |
+| Potion Storage | Button | Show |
+| Potion Storage | Organise potion storage | On |
+| Potion Storage | Merge mixes with normal potions | Off |
+| Potion Storage | Divine potions | Separated first |
+| Potion Storage | Smooth potion scrolling | On |
+| Potion Storage | Take from storage | On |
+
+These values apply to new/missing preferences and reset. Valid saved user choices are preserved on update. The Barrows label changes only; its key remains barrowsAndMoons. Sidepanel remains Off by default. Reset still removes this plugin's saved tabs/tags/layouts/folders; updating to get new defaults does not require or perform a reset.

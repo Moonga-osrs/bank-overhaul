@@ -43,4 +43,20 @@ public class BankItemMenusTest
         when(entry.getOption()).thenReturn("Withdraw-All-but-1"); when(item.getActions()).thenReturn(new String[]{"Withdraw-1", null, "Doses"});
         assertTrue(BankItemMenus.isTagAnchor(client, new MenuEntryAdded(entry)));
     }
+
+    @Test public void zeroCountBankEntryDoesNotBlockStorageMenuAnchor()
+    {
+        Client client = mock(Client.class); Widget container = mock(Widget.class), item = mock(Widget.class);
+        ItemContainer bank = mock(ItemContainer.class);
+        when(client.getWidget(InterfaceID.Bankmain.ITEMS)).thenReturn(container); when(container.getChild(7)).thenReturn(item);
+        when(client.getItemContainer(InventoryID.BANK)).thenReturn(bank);
+        when(item.getActions()).thenReturn(new String[]{"Withdraw-1", "Withdraw-All-but-1", "Doses"});
+        MenuEntry entry = mock(MenuEntry.class);
+        when(entry.getParam1()).thenReturn(InterfaceID.Bankmain.ITEMS); when(entry.getParam0()).thenReturn(7);
+        when(entry.getItemId()).thenReturn(1004); when(entry.getOption()).thenReturn("Withdraw-All-but-1");
+        when(bank.contains(1004)).thenReturn(true); when(bank.count(1004)).thenReturn(0);
+        assertTrue(BankItemMenus.isTagAnchor(client, new MenuEntryAdded(entry)));
+        when(bank.count(1004)).thenReturn(3);
+        assertFalse(BankItemMenus.isTagAnchor(client, new MenuEntryAdded(entry)));
+    }
 }

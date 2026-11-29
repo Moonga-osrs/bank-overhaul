@@ -23,6 +23,7 @@ public final class BankItemMenus
         String[] actions = item.getActions();
         if (actions != null && Arrays.stream(actions).anyMatch("Examine"::equals)) return false;
         var bank = client.getItemContainer(InventoryID.BANK);
-        return bank != null && !bank.contains(event.getItemId());
+        // A zero-count bank entry can still be present as a placeholder while Storage supplies it.
+        return bank != null && bank.count(event.getItemId()) <= 0;
     }
 }

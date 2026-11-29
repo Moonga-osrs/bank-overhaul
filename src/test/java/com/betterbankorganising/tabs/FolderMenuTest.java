@@ -298,6 +298,25 @@ public class FolderMenuTest
         verify(layouts).saveLayout(any(Layout.class));
     }
 
+    @Test public void shiftDropMovesTabInsideFolderOnlyWhenEnabledAndHeld()
+    {
+        Widget source = widget("<col=ff0000>cox</col>"), folder = widget("Folder: Raids");
+        when(settings.shiftDragIntoFolders()).thenReturn(true);
+        when(plugin.bankFolderNames()).thenReturn(Arrays.asList("Raids"));
+        when(client.isKeyPressed(KeyCode.KC_SHIFT)).thenReturn(true);
+        assertTrue(tabs.reorderRowDrop(source, folder)); verify(plugin).moveBankTab("cox", "Raids");
+        verify(plugin, never()).reorderBankEntry(anyString(), anyString(), anyBoolean());
+        when(client.isKeyPressed(KeyCode.KC_SHIFT)).thenReturn(false);
+        tabs.reorderRowDrop(source, folder); verify(plugin).reorderBankEntry("cox", "Folder: Raids", false);
+        when(client.isKeyPressed(KeyCode.KC_SHIFT)).thenReturn(true);
+        when(settings.shiftDragIntoFolders()).thenReturn(false);
+        tabs.reorderRowDrop(source, folder); verify(plugin, times(2)).reorderBankEntry("cox", "Folder: Raids", false);
+        verify(plugin, times(1)).moveBankTab(anyString(), anyString());
+        when(settings.shiftDragIntoFolders()).thenReturn(true);
+        tabs.reorderRowDrop(widget("Folder: Other"), folder);
+        verify(plugin).reorderBankEntry("Folder: Other", "Folder: Raids", false);
+    }
+
     @Test public void exportOffersFolderAndRuneLiteFormatsWithoutChangingDataOnHover()
     {
         HoverMenu hover = new HoverMenu("Export");
