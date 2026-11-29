@@ -40,3 +40,7 @@ Added15 cape paths (18 total including the three jewellery paths). Fourteen pair
 Sources checked: [Max cape variants](https://oldschool.runescape.wiki/w/Max_cape#Variants), [Soul Wars rewards](https://oldschool.runescape.wiki/w/Soul_Wars/Rewards), [Nightmare Zone imbues](https://oldschool.runescape.wiki/w/Nightmare_Zone) and supported RuneLite1.13.8 public constants. The direct Scroll of Imbuing URL was blocked; equivalent supported source information was checked through indexed wiki results. No beta-only IDs or wiki prose are bundled.
 
 Six added regression tests cover all ring origins and exclusions, armour/salve charge/style boundaries, each cape pair both ways, Dizana order/locked states/exclusions, single selected origin with original membership retained, and full layout rendering/native withdrawal for rings/capes/quivers. Client testing remains pending.
+
+## Delayed hover explanation (local1.0.7)
+
+Replacement tooltip delay under Bank tab settings defaults to3 seconds. Only a currently shown explicit alternative to the saved request qualifies. The tooltip displays saved and shown names and resets when the target/context changes. No item data is persisted. Layouts use the saved item at that exact index; non-layout tabs use the original tagged request.

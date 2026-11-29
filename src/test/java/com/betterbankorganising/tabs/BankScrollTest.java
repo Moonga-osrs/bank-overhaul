@@ -85,6 +85,27 @@ public class BankScrollTest
         assertFalse(wheel(200, 150, 1).isConsumed()); frame(); assertEquals(0, y[0]);
     }
 
+    @Test public void changingPluginOrNativeTabsResetsScrollEvenWithSmoothingOff()
+    {
+        y[0]=180; frame(); assertEquals(180,y[0]);
+        when(plugin.getActiveTag()).thenReturn("cox"); frame(); assertEquals(0,y[0]);
+        y[0]=120; frame(); assertEquals(120,y[0]);
+        scroll.onScriptPreFired(new ScriptPreFired(ScriptID.BANKMAIN_FINISHBUILDING)); frame(); assertEquals(120,y[0]);
+        when(plugin.getActiveTag()).thenReturn("tob"); frame(); assertEquals(0,y[0]);
+        y[0]=150; when(plugin.getActiveTag()).thenReturn(null); when(client.getVarbitValue(VarbitID.BANK_CURRENTTAB)).thenReturn(1); frame(); assertEquals(0,y[0]);
+        y[0]=80; when(client.getVarbitValue(VarbitID.BANK_CURRENTTAB)).thenReturn(2); frame(); assertEquals(0,y[0]);
+        verify(client,atLeastOnce()).setVarcIntValue(VarClientID.BANK_SCROLLPOS,0);
+    }
+
+    @Test public void tabSwitchCancelsQueuedMotionAndDoesNotChangeStorageScrolling()
+    {
+        when(config.smoothBankScrolling()).thenReturn(true); frame(); wheel(200,150,10); frame(); assertTrue(y[0]>0);
+        when(plugin.getActiveTag()).thenReturn("cox"); frame(); assertEquals(0,y[0]);
+        for(int i=0;i<20;i++) frame(); assertEquals(0,y[0]);
+        y[0]=140; when(client.getVarbitValue(VarbitID.BANK_CURRENTTAB)).thenReturn(15); frame(); assertEquals(140,y[0]);
+        when(client.getVarbitValue(VarbitID.BANK_CURRENTTAB)).thenReturn(0); frame(); assertEquals(0,y[0]);
+    }
+
     @Test public void rebuildAndUnregisterClearQueuedWheelInputAndListenerIsRegisteredOnce()
     {
         scroll.register(); verify(mouse, times(1)).registerMouseWheelListener(any());

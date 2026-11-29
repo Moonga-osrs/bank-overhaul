@@ -19,7 +19,7 @@ import static org.mockito.ArgumentMatchers.*;
 
 public class FolderMenuTest
 {
-    @Test public void removalMenuHasFourOptionsAndTagsOnlyKeepsTheTab() throws Exception
+    @Test public void removalMenuHasFiveOptionsAndTagsOnlyKeepsTheTab() throws Exception
     {
         ClientThread thread = mock(ClientThread.class);
         doAnswer(i -> { ((Runnable)i.getArgument(0)).run(); return null; }).when(thread).invoke(any(Runnable.class));
@@ -32,8 +32,8 @@ public class FolderMenuTest
         TabInterface controller = new TabInterface(client, thread, plugin, mock(ItemManager.class), tags, manager, layouts,
             chatbox, settings, mock(BankSearch.class), mock(ChatboxItemSearch.class, RETURNS_SELF), mock(ChatMessageManager.class));
         controller.handleTabAction(6, "cox", mock(Widget.class));
-        assertEquals(Arrays.asList("1. Tab and tag from all items", "2. Tab only", "3. Tags only", "4. Cancel"), new ArrayList<>(choices.keySet()));
-        choices.get("4. Cancel").run(); verify(plugin, never()).clearBankTabItems(anyString());
+        assertEquals(Arrays.asList("1. Tab and tag from all items", "2. Tab only", "3. Tags only", "4. Store tab and tags", "5. Cancel"), new ArrayList<>(choices.keySet()));
+        choices.get("5. Cancel").run(); verify(plugin, never()).clearBankTabItems(anyString());
         choices.get("3. Tags only").run(); verify(plugin).clearBankTabItems("cox");
         verify(manager, never()).remove(anyString()); verify(manager, never()).save();
         // An old confirmation must not modify a library after reset/profile replacement.
@@ -292,7 +292,7 @@ public class FolderMenuTest
     {
         HoverMenu hover = new HoverMenu("Manage tab");
         tabs.attachHoverMenu(hover.parent, widget("cox"));
-        assertArrayEquals(new String[]{"Rename", "Change icon", "Enable layout", "Remove..."}, hover.actions.keySet().toArray(new String[0]));
+        assertArrayEquals(new String[]{"Rename", "Change icon", "Enable layout", "Auto layout", "Remove..."}, hover.actions.keySet().toArray(new String[0]));
         verifyNoInteractions(plugin);
         hover.actions.get("Enable layout").run();
         verify(layouts).saveLayout(any(Layout.class));
@@ -379,7 +379,7 @@ public class FolderMenuTest
         HoverMenu hover = new HoverMenu("Import");
         importing.attachImportMenu(hover.parent);
         assertArrayEquals(new String[]{"From clipboard", "From RuneLite"}, hover.actions.keySet().toArray(new String[0]));
-        verifyNoInteractions(plugin);
+        verify(plugin).attachStoredTabs(any());
         org.mockito.ArgumentCaptor<Consumer<MenuEntry>> click = org.mockito.ArgumentCaptor.forClass(Consumer.class);
         verify(hover.parent).onClick(click.capture());
         click.getValue().accept(hover.parent);

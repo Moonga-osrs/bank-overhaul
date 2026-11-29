@@ -22,8 +22,8 @@ public final class SetupToolbar
 {
     static final int FOOTER = 40;
     public static final int CAMERA_STRIP_SPACE = 46;
-    private static final String[] LABELS = {"Rows", "Gear layout"};
-    private static final String[] OPTIONS = {"Apply rows", "Apply gear layout", "Screenshot current tab", "Import bank tag tabs from RuneLite"};
+    private static final String[] LABELS = {"Auto layout", "Gear layout"};
+    private static final String[] OPTIONS = {"Apply auto layout", "Apply gear layout", "Screenshot current tab", "Import bank tag tabs from RuneLite"};
     @Inject private net.runelite.client.ui.overlay.tooltip.TooltipManager tooltips;
     private final Client client;
     private final BetterBankOrganisingPlugin plugin;
@@ -127,7 +127,7 @@ public final class SetupToolbar
                 "Import active tabs from your current RuneLite profile.<br>You will be asked to confirm first."));
             return;
         }
-        buttons[0].setText(LABELS[0]); buttons[0].setAction(0, OPTIONS[0]);
+        buttons[0].setText(settings.autoLayoutStyle() == AutoLayoutStyle.PRESETS ? "Presets" : "Zigzag"); buttons[0].setAction(0, OPTIONS[0]);
         if (!setupEmpty || active == null || "tagtabs".equals(active)
             || (plugin.getOptions() & BankTagsService.OPTION_ALLOW_MODIFICATIONS) == 0)
         { hideSetup(); return; }
@@ -155,7 +155,7 @@ public final class SetupToolbar
         if (hover != nextHover)
         {
             hover = nextHover;
-            preview = hover < 0 ? null : plugin.previewSetup(tag, hover == 0 ? SetupFormat.ROWS : SetupFormat.EQUIPMENT);
+            preview = hover < 0 ? null : plugin.previewSetup(tag, hover == 0 ? SetupFormat.AUTO : SetupFormat.EQUIPMENT);
         }
         if (bankPreview == null) bankPreview = new BankSetupPreview(client, plugin::previewItemCount);
         if (hover >= 0) bankPreview.show(content, preview); else bankPreview.restore();
@@ -182,7 +182,7 @@ public final class SetupToolbar
     {
         setupEmpty = tag != null && plugin.isSetupTabEmpty(tag);
         if (hover >= 0 && tag != null && Objects.equals(account, config.getRSProfileKey()) && profile == profile())
-            preview = plugin.previewSetup(tag, hover == 0 ? SetupFormat.ROWS : SetupFormat.EQUIPMENT);
+            preview = plugin.previewSetup(tag, hover == 0 ? SetupFormat.AUTO : SetupFormat.EQUIPMENT);
     }
 
     private void build()
@@ -255,7 +255,7 @@ public final class SetupToolbar
         else if (click.button == 3) { if (!plugin.hasBankTabs()) plugin.importFromRuneLite(); }
         else if (plugin.isSetupTabEmpty(click.tag) && (plugin.getOptions() & BankTagsService.OPTION_ALLOW_MODIFICATIONS) != 0)
         {
-            plugin.addCurrentSetupToTab(click.tag, click.button == 0 ? SetupFormat.ROWS : SetupFormat.EQUIPMENT);
+            plugin.addCurrentSetupToTab(click.tag, click.button == 0 ? SetupFormat.AUTO : SetupFormat.EQUIPMENT);
             setupEmpty = false;
         }
     }

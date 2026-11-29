@@ -586,12 +586,17 @@ public class TabInterface
 				chatboxPanelManager.openTextMenuInput("Remove " + target)
 					.option("1. Tab and tag from all items", removalChoice(() ->
 						{
+                            if (!plugin.rememberBankTab(target,false)) return;
 							tagManager.removeTag(target);
 							deleteTab(target);
 						}))
-					.option("2. Tab only", removalChoice(() -> deleteTab(target)))
+					.option("2. Tab only", removalChoice(() -> { if (plugin.rememberBankTab(target,false)) deleteTab(target); }))
 					.option("3. Tags only", removalChoice(() -> plugin.clearBankTabItems(target)))
-					.option("4. Cancel", Runnables.doNothing())
+                    .option("4. Store tab and tags", removalChoice(() -> {
+                        if (!plugin.rememberBankTab(target,true)) return;
+                        tagManager.removeTag(target); deleteTab(target);
+                    }))
+					.option("5. Cancel", Runnables.doNothing())
 					.build();
 				break;
 			case TAB_OP_EXPORT_TAB:
@@ -1333,6 +1338,8 @@ public class TabInterface
         net.runelite.api.Menu menu = entry.createSubMenu();
         menuAction(menu, "From clipboard", () -> performNewTabAction(NEWTAB_OP_IMPORT_TAB));
         menuAction(menu, "From RuneLite", plugin::importFromRuneLite);
+        net.runelite.api.MenuEntry storage = menu.createMenuEntry(0).setOption("From storage").setTarget("").setType(MenuAction.RUNELITE);
+        plugin.attachStoredTabs(storage.createSubMenu());
     }
 
     void attachNewTabMenu(MenuEntry entry)
@@ -1373,6 +1380,7 @@ public class TabInterface
             if (!TAGTABS.equals(target))
                 menuAction(menu, layoutManager.loadLayout(target) == null ? ENABLE_LAYOUT : DISABLE_LAYOUT,
                     () -> handleTabAction(TAB_OP_LAYOUT, target, widget));
+            if (!TAGTABS.equals(target)) menuAction(menu, "Auto layout", () -> plugin.autoLayoutBankTab(target));
             menuAction(menu, "Remove...", () -> handleTabAction(TAB_OP_DELETE_TAB, target, widget));
         }
         else if (!folder && option.equals("Export"))

@@ -16,7 +16,7 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
 }
 group = 'com.betterbankorganising'
-version = '1.0.6'
+version = '1.0.7'
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
     options.release.set(11)

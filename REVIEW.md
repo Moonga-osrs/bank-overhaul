@@ -1,12 +1,12 @@
 # Bank Overhaul review notes
 
-Update version: 1.0.6, based on the merged RuneLite Hub version1.0.5. This update requires separate verification.
+Update version: 1.0.7, based on the merged RuneLite Hub version1.0.6. This update requires separate verification.
 
 ## Build and validation
 
 - Java 11, RuneLite 1.13.8, build=standard; no additional production dependency.
-- Local check/jar: 209 regression tests and release metadata/icon/JAR checks pass.
-- Official clean standard-build/package/manifest and API audit pass for1.0.6:558 entries, no disallowed matches. Tooling commit:c9e2fb4fb1d49a860ef68bc6fe34c0dab4f60aa9.
+- Local check/jar: 240 regression tests and release metadata/icon/JAR checks pass.
+- Official clean standard-build/package/manifest and API audit pass for1.0.7:564 entries, no disallowed matches. Tooling commit:c9e2fb4fb1d49a860ef68bc6fe34c0dab4f60aa9.
 - Owner-supplied 48x72 icon; upstream BSD notices retained in source and JAR.
 - GitHub Actions runs a separate Java 11 headless regression build. Its status is available on the repository's Actions page.
 
@@ -22,7 +22,7 @@ The plugin draws and rearranges bank widgets, changes menus, and uses native dat
 
 Import requires an explicit Yes confirmation. It reads only the current RuneLite profile's active banktags.tagtabs list and the listed tabs' memberships, icons and explicit layouts. Existing destination tabs are skipped. There is no profile-file discovery or broad settings migration. Source configuration is retained. Pending actions are guarded against account/profile/lifecycle changes.
 
-Native Reset removes this plugin's own data and restores its declared config defaults; other plugins' data and other accounts are retained. Remove offers tab-and-tags, tab-only, tags-only and Cancel. Tags-only retains the empty tab and its metadata.
+Native Reset removes this plugin's own data and restores its declared config defaults; other plugins' data and other accounts are retained. Remove offers tab-and-tags, tab-only, tags-only, Store tab and tags, and Cancel. Tags-only retains the empty tab and its metadata.
 
 ## Conflicts and compatibility
 
@@ -49,3 +49,12 @@ Version 1.0.5 replaces inherited sprite registrations with free-key allocation a
 - Separate Bank tab settings and owner-requested defaults, preserving valid saved choices and existing data namespaces.
 
 All209 tests and local release checks pass. The official standard build/package/manifest and558-entry API audit pass with no disallowed matches. The ordinary-client manual regression matrix remains documented as pending in TESTING.md. Automated checks do not establish RuneLite review approval for this update.
+
+The replacement explanation is a standard native RuneLite tooltip overlay, without added item actions or persistent labels. It validates current visible bank, native item menu context, actual widget bounds, original request vs shown counterpart, enabled explicit rule and account/profile/tab context. A monotonic hover clock is reset on target/context/delay changes, menu opening, drag, bank closure and lifecycle reset/disable. It does not send game actions or change user data.
+
+
+## Recovery and auto-layout update (1.0.7)
+
+Recovery stores only this plugin's organisation data in the selected RuneLite profile. Undo/redo is session-only, capped at 50 snapshots, and excludes native bank state and preferences. Persistent Trash is capped at 10 tabs; explicit Storage is separate. Restoring uses a fresh name when the original tab/tag name exists, with validation and rollback. Account/profile/library revision and bank context guard menu/prompt callbacks. Hover thumbnails compose saved item sprites locally and never mutate the bank.
+
+The two title arrows and Trash are owned widgets; native title space is restored only if its geometry still matches this plugin's adjustment. Auto-layout adapts the BSD-licensed Bank Tag Layouts Zigzag/Presets generator, with source/license in both notices files. Its Keep/Cancel preview requires an explicit current-bank action; no server actions or bank-item moves are automated. The first setup footer button also uses the selected style; Gear layout remains separate.

@@ -37,6 +37,9 @@ public class BankScroll
     private Widget content;
     private String tag;
     private int tab = -1;
+    private boolean viewKnown;
+    private String viewTag;
+    private int viewTab;
 
     @Inject public BankScroll(Client client, BankTagsConfig config, BetterBankOrganisingPlugin plugin, MouseManager mouse)
     { this(client, config, plugin, mouse, new PotionScroll(InterfaceID.Bankmain.SCROLLBAR, InterfaceID.Bankmain.ITEMS)); }
@@ -53,10 +56,10 @@ public class BankScroll
     public void unregister()
     {
         if (registered) mouse.unregisterMouseWheelListener(listener);
-        registered = false; bounds = null; wheel.set(0); reset = true;
+        registered = false; bounds = null; wheel.set(0); reset = true; viewKnown = false;
     }
 
-    public void restore() { clear(); }
+    public void restore() { clear(); viewKnown = false; }
 
     MouseWheelEvent onWheel(MouseWheelEvent event)
     {
@@ -74,10 +77,26 @@ public class BankScroll
         if (reset) { clear(); reset = false; }
         Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE), items = client.getWidget(InterfaceID.Bankmain.ITEMS);
         int currentTab = client.getVarbitValue(VarbitID.BANK_CURRENTTAB);
-        if (!registered || !config.smoothBankScrolling() || client.getGameState() != GameState.LOGGED_IN
-            || bank == null || bank.isHidden() || items == null || items.isHidden() || currentTab == PotionStorage.BANKTAB_POTIONSTORE)
-        { clear(); return; }
+        if (!registered || client.getGameState() != GameState.LOGGED_IN || bank == null || bank.isHidden())
+        { clear(); viewKnown = false; return; }
         String currentTag = plugin.getActiveTag();
+        if (items == null || items.isHidden() || currentTab == PotionStorage.BANKTAB_POTIONSTORE)
+        {
+            clear();
+            if (currentTab == PotionStorage.BANKTAB_POTIONSTORE) { viewKnown = true; viewTab = currentTab; viewTag = currentTag; }
+            return;
+        }
+        if (viewKnown && (viewTab != currentTab || !Objects.equals(viewTag,currentTag)))
+        {
+            clear();
+            items.setScrollY(0);
+            client.setVarcIntValue(VarClientID.BANK_SCROLLPOS,0);
+            if (client.getWidget(InterfaceID.Bankmain.SCROLLBAR) != null)
+                client.runScript(ScriptID.UPDATE_SCROLLBAR,InterfaceID.Bankmain.SCROLLBAR,InterfaceID.Bankmain.ITEMS,0);
+        }
+        viewKnown = true; viewTab = currentTab; viewTag = currentTag;
+        if (!config.smoothBankScrolling())
+        { clear(); return; }
         if (content != items || tab != currentTab || !Objects.equals(tag, currentTag))
         { clear(); content = items; tab = currentTab; tag = currentTag; animation.attach(items); }
         if (client.isMenuOpen() || client.getMouseCurrentButton() != 0 || client.isDraggingWidget())
@@ -109,7 +128,7 @@ public class BankScroll
     }
 
     @Subscribe public void onWidgetClosed(WidgetClosed event)
-    { if (event.getGroupId() == InterfaceID.BANKMAIN && event.isUnload()) clear(); }
+    { if (event.getGroupId() == InterfaceID.BANKMAIN && event.isUnload()) { clear(); viewKnown = false; } }
 
     @Subscribe public void onScriptPreFired(ScriptPreFired event)
     { if (event.getScriptId() == ScriptID.BANKMAIN_BUILD || event.getScriptId() == ScriptID.BANKMAIN_FINISHBUILDING) clear(); }

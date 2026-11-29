@@ -75,6 +75,8 @@ public class PluginLifecycleTest
                 bind(Gson.class).toInstance(new Gson());
                 bind(RuneLiteImportConfirmation.class).toInstance(confirmation);
                 bind(BankConflictWarning.class).toInstance(mock(BankConflictWarning.class));
+                bind(ReplacementTooltip.class).toInstance(mock(ReplacementTooltip.class));
+                bind(BankRecoveryControls.class).toInstance(mock(BankRecoveryControls.class));
                 bind(net.runelite.client.ui.overlay.OverlayManager.class).toInstance(mock(net.runelite.client.ui.overlay.OverlayManager.class));
                 bind(BankLibraryStore.class).toInstance(store);
                 bind(ConfigManager.class).toInstance(config);

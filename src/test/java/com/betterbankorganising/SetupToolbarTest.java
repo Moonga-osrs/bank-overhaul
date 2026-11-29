@@ -112,11 +112,16 @@ public class SetupToolbarTest
         when(root.createChild(anyInt(), anyInt())).thenAnswer(i -> {Widget w = widget(children.size(), 0, 0, 0, 0); children.add(w); return w;});
         when(client.getMouseCanvasPosition()).thenReturn(new Point(0, 0));
         Layout rows = new Layout("cox"); rows.setItemAtPos(385, 0); rows.setItemAtPos(3024, 8);
-        when(plugin.previewSetup("cox", SetupFormat.ROWS)).thenReturn(rows);
+        when(plugin.previewSetup("cox", SetupFormat.AUTO)).thenReturn(rows);
         EventBus events = new EventBus(); events.register(toolbar);
         events.post(new BeforeRender());
         assertEquals(280, content.getHeight()); assertEquals(280, scrollbar.getHeight());
         Widget first = children.get(1), second = children.get(3);
+        verify(first).setText("Zigzag");
+        when(settings.autoLayoutStyle()).thenReturn(AutoLayoutStyle.PRESETS);
+        events.post(new BeforeRender()); verify(first).setText("Presets");
+        when(settings.autoLayoutStyle()).thenReturn(AutoLayoutStyle.ZIGZAG);
+
         assertEquals(first.getOriginalY(), second.getOriginalY());
         assertTrue(first.getBounds().getMaxY() < nativeFooter.getBounds().getMinY());
         assertTrue(first.getBounds().getMaxX() < second.getBounds().getMinX());
@@ -124,16 +129,16 @@ public class SetupToolbarTest
         Rectangle bounds = first.getBounds();
         when(client.getMouseCanvasPosition()).thenReturn(new Point((int)bounds.getCenterX(), (int)bounds.getCenterY()));
         events.post(new BeforeRender());
-        verify(plugin).previewSetup("cox", SetupFormat.ROWS);
+        verify(plugin).previewSetup("cox", SetupFormat.AUTO);
         assertEquals(8, children.size());
         assertTrue(nativeItem.isHidden());
         verify(children.get(6)).setItemId(385); verify(children.get(7)).setItemId(3024);
         verify(content, never()).createChild(anyInt(), anyInt());
         verify(plugin, never()).addCurrentSetupToTab(anyString(), any());
         verify(config, never()).setConfiguration(anyString(), anyString(), anyString());
-        MenuOptionClicked apply = menu(first, "Apply rows");
+        MenuOptionClicked apply = menu(first, "Apply auto layout");
         events.post(new MenuEntryAdded(apply.getMenuEntry())); events.post(apply);
-        assertTrue(apply.isConsumed()); verify(plugin).addCurrentSetupToTab("cox", SetupFormat.ROWS);
+        assertTrue(apply.isConsumed()); verify(plugin).addCurrentSetupToTab("cox", SetupFormat.AUTO);
         assertFalse(nativeItem.isHidden());
         when(plugin.isSetupTabEmpty("cox")).thenReturn(false);
         events.post(new ClientTick()); events.post(new BeforeRender());

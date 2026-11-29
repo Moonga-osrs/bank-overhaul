@@ -2,7 +2,9 @@
 
 Manage bank tabs, folders, layouts and potion storage.
 
-Release: 1.0.6, submitted as an update to the merged RuneLite Plugin Hub version1.0.5. This version includes the controls below; see [COMPATIBILITY.md](COMPATIBILITY.md).
+Version1.0.7 adds undo/redo, a ten-tab Trash, tab storage with hover previews, Zigzag/Presets auto-layout, tab-switch scroll reset and delayed replacement hover explanations.
+
+Release: 1.0.7, submitted as an update to the merged RuneLite Plugin Hub version1.0.6. This version includes the controls below; see [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Features
 
@@ -12,7 +14,11 @@ Release: 1.0.6, submitted as an update to the merged RuneLite Plugin Hub version
 - Create rows or an equipment/inventory layout from your current setup, including rune pouch contents.
 - Organise Potion Storage into categories, with dislikes and optional smooth scrolling.
 - Add virtual potion shortcuts, select the withdrawal source, and use bank stock when Storage is empty.
+- Changing tabs starts the bank item viewport at the top, independently of smooth scrolling. Refreshing the same tab preserves its scroll position.
 - Copy the current bank view to the clipboard with the screenshot button.
+- Undo/redo the last 50 organisation changes using the small title arrows. History lasts until the plugin/session/profile changes and excludes game withdrawals/deposits and settings.
+- Restore the last 10 deleted tabs from Trash beside the close button. Store tab and tags archives a tab separately; Import > From storage restores an archived copy with a hover preview. Archive copies remain available; restored Trash entries are consumed. Names already in use require a fresh name, applied to the restored tab and all its item memberships.
+- Choose Auto-layout style in Bank tab settings: Zigzag (default) or Presets. Open a tab, select Manage > Auto layout, then Keep or Cancel. Zigzag uses paired rows and the source plugin's default limit of four consecutive inventory duplicates; Presets keeps equipment and inventory positions. Both include carried rune-pouch contents and retain existing extra items. The first empty-tab setup button follows this style and is labelled Zigzag or Presets; the separate Gear layout button retains its shape.
 
 ## Support
 
@@ -133,3 +139,9 @@ Upgrade path also maps each of the14 original capes/devices to its corresponding
 | Potion Storage | Take from storage | On |
 
 These values apply to new/missing preferences and reset. Valid saved user choices are preserved on update. The Barrows label changes only; its key remains barrowsAndMoons. Sidepanel remains Off by default. Reset still removes this plugin's saved tabs/tags/layouts/folders; updating to get new defaults does not require or perform a reset.
+
+## Delayed replacement explanations (local1.0.7)
+
+Bank tab settings includes Replacement tooltip delay, default3 seconds (range0-30;0 is immediate). Hover a temporarily substituted item to see Saved and Shown item names after that delay. There is no persistent icon/label. Normal items and ordinary Potion Storage dose/source changes do not receive this explanation. Only explicit enabled replacement families qualify.
+
+Moving to another item, leaving it, opening a context menu, dragging, closing the bank, changing account/tab or changing the delay restarts the timer. The same behavior supports layout and non-layout plugin tabs. The overlay only explains the current view; no tags, layout requests, item definitions or bank operations are changed. Existing native/third-party tooltips retain their own behavior.

@@ -99,6 +99,13 @@ final class SetupSnapshot
         return layout;
     }
 
+    Layout autoLayout(Layout previous, AutoLayoutStyle style)
+    {
+        java.util.List<Integer> held = new java.util.ArrayList<>();
+        for (int slot=0; slot<28; slot++) held.add(slots.getOrDefault((slot/4)*8+4+slot%4,-1));
+        return SetupAutoLayout.generate(previous,gear,held,pouch,style);
+    }
+
     Layout mergeInto(Layout previous)
     {
         if (previous.getLayout().length == 0) return layout(previous.getTag());

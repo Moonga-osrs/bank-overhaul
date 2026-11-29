@@ -87,6 +87,10 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
     @Inject private RuneLiteImportConfirmation runeLiteImportConfirmation;
     private boolean runeLiteConfirmationPending;
     @Inject private net.runelite.client.ui.overlay.OverlayManager overlayManager;
+    @Inject private ReplacementTooltip replacementTooltip;
+    @Inject private BankEditHistory bankEditHistory;
+    @Inject private BankRecovery bankRecovery;
+    @Inject private BankRecoveryControls recoveryControls;
     @Inject private BankLibraryStore libraryStore;
     @Inject private com.google.gson.Gson gson;
     @Inject private net.runelite.client.ui.ClientToolbar toolbar;
@@ -140,10 +144,12 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
         navigation = net.runelite.client.ui.NavigationButton.builder().tooltip("Bank Overhaul").icon(image).priority(6).panel(libraryPanel).build();
         syncSidePanel();
         saveLibrary();
+        bankEditHistory.start();
     }
 
     private void stopLibrary()
     {
+        bankEditHistory.stop();
         screenshotPending = false;
         running = false;
         librarySession++;
@@ -174,6 +180,92 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
     }
 
     public long bankLibraryRevision() { return librarySession; }
+
+    public boolean rememberBankTab(String name,boolean storage)
+    {
+        if (!running) return false;
+        try { bankRecovery.remember(name,!storage); return true; }
+        catch (RuntimeException error) { recoveryMessage(error.getMessage()); return false; }
+    }
+
+    public void attachStoredTabs(net.runelite.api.Menu menu) { recoveryControls.fillStorageMenu(menu); }
+
+    public void undoBankEdit(boolean redo)
+    {
+        if (!recoveryReady(librarySession,currentProfileId(),configManager.getRSProfileKey())) return;
+        try
+        {
+            if (redo ? bankEditHistory.redo() : bankEditHistory.undo()) refreshRecoveredLibrary();
+        }
+        catch (RuntimeException error) { recoveryMessage("Could not restore this change. " + error.getMessage()); }
+    }
+
+    private boolean recoveryReady(long session,long profile,String account)
+    {
+        Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
+        return running && session == librarySession && profile == currentProfileId()
+            && java.util.Objects.equals(account,configManager.getRSProfileKey()) && bank != null && !bank.isHidden()
+            && client.getGameState() == net.runelite.api.GameState.LOGGED_IN
+            && client.getVarbitValue(net.runelite.api.gameval.VarbitID.BANK_CURRENTTAB) != 15;
+    }
+
+    private void recoveryMessage(String text)
+    { client.addChatMessage(net.runelite.api.ChatMessageType.CONSOLE,"",text == null ? "Saved tab data was retained." : text,null); }
+
+    public void restoreBankTab(boolean trash,String id)
+    {
+        long session = librarySession, profile = currentProfileId(); String account = configManager.getRSProfileKey();
+        if (!recoveryReady(session,profile,account)) return;
+        try
+        {
+            BankRecovery.SavedTab saved = bankRecovery.find(trash,id);
+            if (saved == null) { recoveryMessage("This saved tab is no longer available."); return; }
+            if (bankRecovery.nameUsed(saved.tab.name)) requestRecoveryName(trash,id,saved.tab.name,session,profile,account);
+            else finishTabRecovery(trash,id,saved.tab.name,session,profile,account);
+        }
+        catch (RuntimeException error) { recoveryMessage(error.getMessage()); }
+    }
+
+    private void requestRecoveryName(boolean trash,String id,String original,long session,long profile,String account)
+    {
+        if (!recoveryReady(session,profile,account)) return;
+        chatboxPanelManager.openTextInput("Name already in use. Restore tab as:")
+            .addCharValidator(c -> FILTERED_CHARS.test(c) && c != ',').value(original + " restored")
+            .onDone((Consumer<String>) name -> clientThread.invoke(() -> {
+                if (!recoveryReady(session,profile,account) || name == null || name.trim().isEmpty()) return;
+                try
+                {
+                    String chosen = BankRecovery.validName(name);
+                    if (bankRecovery.nameUsed(chosen)) { requestRecoveryName(trash,id,original,session,profile,account); return; }
+                    finishTabRecovery(trash,id,chosen,session,profile,account);
+                }
+                catch (IllegalArgumentException error)
+                { recoveryMessage(error.getMessage()); requestRecoveryName(trash,id,original,session,profile,account); }
+            })).build();
+    }
+
+    private void finishTabRecovery(boolean trash,String id,String name,long session,long profile,String account)
+    {
+        if (!recoveryReady(session,profile,account)) return;
+        bankEditHistory.checkpoint();
+        bankRecovery.restore(trash,id,name,tagManager,layoutManager);
+        bankEditHistory.checkpoint();
+        refreshRecoveredLibrary();
+        openBankTag(Text.standardize(name));
+    }
+
+    private void refreshRecoveredLibrary()
+    {
+        String previous = activeTag;
+        librarySession++; runeLiteImportPending = false;
+        libraryStore.load(); libraryStore.capture();
+        tabInterface.closeTag(false); tabInterface.reloadTabs(); tabInterface.refreshFolderRows();
+        if (previous != null && libraryStore.names().contains(previous)) openBankTag(previous); else bankSearch.layoutBank();
+        long session = librarySession; BankLibrary restored = libraryStore.library;
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            if (running && session == librarySession && libraryPanel != null) libraryPanel.replaceLibrary(restored);
+        });
+    }
 
     /** Persist bank edits so the saved library cannot restore removed tabs or cleared items. */
     public void syncBankLibrary()
@@ -313,7 +405,8 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
                     || client.getGameState() != net.runelite.api.GameState.LOGGED_IN) return;
                 String tag = name == null ? "" : Text.standardize(name);
                 if (tag.isEmpty()) return;
-                if (!tabInterface.saveSetupTab(setup.layout(tag, format)))
+                if (!tabInterface.saveSetupTab(format == SetupFormat.AUTO
+                    ? setup.autoLayout(new Layout(tag),config.autoLayoutStyle()) : setup.layout(tag, format)))
                 {
                     client.addChatMessage(net.runelite.api.ChatMessageType.CONSOLE, "", "That tab name is already in use. Choose a new name for this setup.", null);
                     return;
@@ -338,7 +431,43 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
             previous = new Layout(tag);
             for (int item : tagManager.getItemsForTag(tag)) previous.addItem(itemManager.canonicalize(Math.abs(item)));
         }
-        return setup.arrangeWithExtras(previous, format);
+        return format == SetupFormat.AUTO ? setup.autoLayout(previous,config.autoLayoutStyle()) : setup.arrangeWithExtras(previous, format);
+    }
+
+    public Layout previewAutoLayout(Layout previous)
+    { return SetupSnapshot.capture(client,itemManager).autoLayout(previous,config.autoLayoutStyle()); }
+
+    public void autoLayoutBankTab(String name)
+    {
+        String tag=Text.standardize(name);
+        long session=librarySession, profile=currentProfileId(); String account=configManager.getRSProfileKey();
+        if (!recoveryReady(session,profile,account) || !tag.equals(getActiveTag())
+            || (getOptions() & BankTagsService.OPTION_ALLOW_MODIFICATIONS)==0) return;
+        Layout old=layoutManager.loadLayout(tag), previous=old;
+        if(previous==null)
+        {
+            previous=new Layout(tag);
+            for(int item:tagManager.getItemsForTag(tag)) previous.addItem(itemManager.canonicalize(Math.abs(item)));
+        }
+        Layout arranged=previewAutoLayout(previous);
+        boolean[] kept={false};
+        openTag(tag,arranged);
+        chatboxPanelManager.openTextMenuInput("Auto layout: " + config.autoLayoutStyle())
+            .option("Keep", () -> {
+                if(!recoveryReady(session,profile,account) || !tag.equals(getActiveTag())) return;
+                bankEditHistory.checkpoint();
+                for(int item:arranged.getLayout()) if(item>0) tagManager.addTag(item,tag,false);
+                layoutManager.saveLayout(arranged); syncBankLibrary();
+                kept[0]=true;
+                bankEditHistory.checkpoint(); bankSearch.layoutBank();
+            })
+            .option("Cancel", () -> {
+                if(recoveryReady(session,profile,account) && tag.equals(getActiveTag())) openTag(tag,old);
+            })
+            .onClose(() -> {
+                if(!kept[0] && recoveryReady(session,profile,account) && tag.equals(getActiveTag())) openTag(tag,old);
+                bankSearch.layoutBank();
+            }).build();
     }
 
     public int previewItemCount(int item) { return layoutManager.previewItemCount(item); }
@@ -789,10 +918,13 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
         resetting = true;
         try
         {
+            bankEditHistory.stop();
             libraryStore.reset();
             configManager.setDefaultConfiguration(config, false);
+            bankEditHistory.start();
         }
         finally { resetting = false; }
+        replacementTooltip.reset();
         openTag(null, null);
         clientThread.invokeLater(() -> {
             if (!running || session != librarySession || profile != currentProfileId()
@@ -803,6 +935,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
             setupToolbar.restore();
             potionSourceControl.restore();
             bankScroll.restore();
+            recoveryControls.restore();
             tabInterface.deinit();
             reinitBank();
             bankSearch.reset(true);
@@ -818,6 +951,11 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 	{
 		startLibrary();
 		overlayManager.add(conflictWarning);
+        replacementTooltip.reset();
+        overlayManager.add(replacementTooltip);
+        overlayManager.add(recoveryControls);
+        eventBus.register(bankEditHistory);
+        eventBus.register(recoveryControls);
 		cleanConfig();
 		tabSpriteRegistry.register();
 		eventBus.register(tabInterface);
@@ -835,6 +973,11 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 	public void shutDown() throws Exception
 	{
 		overlayManager.remove(conflictWarning);
+        overlayManager.remove(replacementTooltip);
+        overlayManager.remove(recoveryControls);
+        eventBus.unregister(bankEditHistory);
+        eventBus.unregister(recoveryControls);
+        replacementTooltip.reset();
 		stopLibrary();
 		eventBus.unregister(tabInterface);
         eventBus.unregister(bankInventoryActions);
@@ -851,6 +994,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 			layoutManager.restorePotionOrganisation();
 			potionBankView.restore();
             potionStorageButton.restore();
+            recoveryControls.restore();
             setupToolbar.restore();
             potionSourceControl.restore();
             bankScroll.restore();

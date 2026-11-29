@@ -1,6 +1,6 @@
 # Bank Overhaul manual release checks
 
-Update version: 1.0.6; baseline merged RuneLite Hub version: 1.0.5. The owner accepted the Moonga-tested version for initial submission. This ordinary-client regression checklist remains open; automated tests and owner acceptance do not mark individual cases as passed.
+Update version: 1.0.7; baseline merged RuneLite Hub version: 1.0.6. The owner accepted the Moonga-tested version for initial submission. This ordinary-client regression checklist remains open; automated tests and owner acceptance do not mark individual cases as passed.
 
 Run `./gradlew runIsolated` with Java 11 (Windows: `gradlew.bat runIsolated`). This starts the ordinary RuneLite development client with an empty home under `build/test-home`. The player logs in and performs all game actions manually. Do not use a valuable existing profile for Reset tests. Do not enable the private build alongside this candidate.
 
@@ -67,3 +67,29 @@ With Upgrade path On, test Fire cape -> Fire max cape and reverse, each god/imbu
 ## defaults
 
 Check the README defaults table on a new test profile with no plugin settings. Existing explicit Off/On and screenshot positions must survive an update. Native reset restores the new defaults but still removes saved plugin data. BETA Barrows & moons remains Off and uses the unchanged barrowsAndMoons key. Potion Storage defaults follow visible order:Show,On,Off,Separated first,On,On. Do not reset a populated profile just to change preferences.
+
+## Delayed replacement tooltip
+
+With a saved Ancestral top and an owned Twisted top, hover the displayed substitute: no explanation before3 seconds, then Saved/Shown names. Move within the same item and keep the timer; move to another duplicate or leave/return and wait again. Test configured delay1 and0, menu opening, dragging, bank close/reopen, tab/profile/account change and plugin disable/reset. Normal items must not get the explanation. Repeat on a non-layout tab, clipped/scrolled items and other enabled replacement families. The native item/menu hover behavior is separate.
+
+
+## Recovery and auto-layout manual checks (1.0.7)
+
+- In fixed/resizable bank sizes, check small Undo/Redo beside the wrench, Trash just left of close, readable title, and no duplicate widgets after reopening. Verify native controls remain usable and title geometry returns on disable.
+- Change tags, icons, layouts and folder order/membership; undo then redo. New edits invalidate redo. Opening folders/selecting tabs, withdrawals, deposits and setting changes must not create history. History resets on plugin restart/profile/account change; Reset clears active tabs, Trash and Storage and cannot be undone.
+- Remove > Tab and tag from all items / Tab only creates a Trash snapshot. Delete 11 tabs; only the newest 10 remain. Tags only keeps the tab. Store tab and tags goes to Storage, not Trash. Option 5 Cancel makes no change.
+- Restore exact layout holes/duplicates, signed variation memberships, icon and folder. A used tab/tag name prompts for a new name; cancel leaves data unchanged. Restore after an account/profile/reset change must do nothing. Storage retains its copy after restore; Trash consumes it. Reopen/restart and check both persistent collections.
+- Import submenu order: From clipboard, From RuneLite, From storage. Hover saved-tab entries for a thumbnail of that saved layout, without altering the open bank. Check paged lists (>20 stored tabs) and submenus near canvas edges.
+- Bank tab settings > Auto-layout style defaults to Zigzag. Manage > Auto layout previews equipped gear, inventory and carried rune-pouch runes; Keep saves memberships/layout as one undoable edit. Cancel or dismiss restores the previous view, including layout-disabled tabs. Test empty/sparse inventory, >16 items, 4 versus 5 repeated items and Presets equipment/inventory gaps. Existing items outside the setup remain available; The first footer button previews/applies the selected Zigzag/Presets style; Gear layout retains its previous shape.
+
+Automated checks exercise recovery limits/persistence, collisions/renames, exact layout restoration, rollback, history scope/coalescing, native-state/preferences isolation, reset, owned widget/menu callbacks, guarded title restoration, read-only thumbnails and auto-layout Keep/Cancel/account guards. Live appearance and mouse interactions remain to be verified in Moonga; no active client was controlled during development.
+
+
+## Tab switch scrolling (1.0.7)
+
+Scroll down and switch between plugin tabs, All tabs, numbered bank tabs and Main: each different view must start at the top. Check smooth scrolling On and Off. A queued smooth-scroll animation must not pull the new tab downward. Item refresh/rebuild in the same tab must keep the scroll position. Potion Storage retains its own scroll while open; returning to an ordinary bank tab starts at the top. Automated regression checks cover these cases; full check/jar passes240 tests.
+
+
+## Empty-tab auto-layout button (1.0.7)
+
+The old Rows button must now be labelled Zigzag or Presets according to Auto-layout style. Hover and click that first footer button and check both produce the selected arrangement; Keep in Manage is not required for this direct empty-tab action. Changing style updates the label and preview. Gear layout remains a separate fixed equipment/inventory shape. Full check/jar passes240 tests; toolbar event wiring and actual plugin preview/save routing are covered.

@@ -54,6 +54,12 @@ public interface BankTagsConfig extends Config
         description = "One layout slot per armour piece: requested state, then 75, 50, 25, new, 100, and broken last. Moons: used, new, broken.", position = 15, section = BANK_TAB_SETTINGS)
     default boolean barrowsAndMoons() { return false; }
 
+    @net.runelite.client.config.Range(min = 0, max = 30)
+    @net.runelite.client.config.Units(net.runelite.client.config.Units.SECONDS)
+    @ConfigItem(keyName = "replacementTooltipDelay", name = "Replacement tooltip delay",
+        description = "Seconds to hover a temporary item alternative before showing the saved and displayed item names. Zero shows it immediately.", position = 16, section = BANK_TAB_SETTINGS)
+    default int replacementTooltipDelay() { return 3; }
+
     @ConfigSection(name = "Potion Storage settings", description = "Potion organisation and withdrawal sources", position = 20, closedByDefault = false)
     String POTION_SETTINGS = "potionSettings";
 
@@ -103,6 +109,11 @@ public interface BankTagsConfig extends Config
     @ConfigItem(keyName = "screenshotButtonPosition", name = "Screenshot button position",
         description = "Place the screenshot button inside the bank, under the tabs, or turn the button off. Screenshot menu actions remain available.", position = 7, section = BANK_SETTINGS)
     default ScreenshotButtonPosition screenshotButtonPosition() { return ScreenshotButtonPosition.IN_BANK; }
+
+    @ConfigItem(keyName = "autoLayoutStyle", name = "Auto-layout style",
+        description = "Arrange current equipment and inventory using Zigzag pairs of rows or the Presets equipment/inventory shape. Used by the first setup button and Manage > Auto layout.",
+        position = 6, section = BANK_TAB_SETTINGS)
+    default AutoLayoutStyle autoLayoutStyle() { return AutoLayoutStyle.ZIGZAG; }
 
     @ConfigItem(keyName = "shiftDragIntoFolders", name = "Shift + drag tab into folder",
         description = "Hold Shift while dropping a tab onto a folder to put it inside. Ordinary dragging still reorders tabs and folders.", position = 8, section = BANK_TAB_SETTINGS)

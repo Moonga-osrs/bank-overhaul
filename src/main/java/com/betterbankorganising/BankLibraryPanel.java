@@ -21,7 +21,7 @@ public final class BankLibraryPanel extends PluginPanel
         void move(String tag, String folder);
         Icon icon(int itemId);
     }
-    private final BankLibrary library;
+    private BankLibrary library;
     private final TagCodec codec;
     private final Runnable save;
     private final java.util.function.Consumer<BankTab> open;
@@ -32,10 +32,12 @@ public final class BankLibraryPanel extends PluginPanel
     private boolean rebuilding;
     private final Map<Integer, Icon> folderIcons = new java.util.HashMap<>();
 
-    public BankLibraryPanel(BankLibrary library, TagCodec codec, Runnable save,
+    public void replaceLibrary(BankLibrary library) { this.library = library; refresh(); }
+
+    public BankLibraryPanel(BankLibrary initialLibrary, TagCodec codec, Runnable save,
         java.util.function.Consumer<BankTab> open, Runnable reload, Runnable importRuneLite, FolderActions folderActions)
     {
-        this.library = library;
+        this.library = initialLibrary;
         this.codec = codec;
         this.save = save;
         this.open = open;
@@ -44,7 +46,7 @@ public final class BankLibraryPanel extends PluginPanel
         setLayout(new BorderLayout(0, 8));
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        top.add(new JLabel("Bank Overhaul 1.0.6"));
+        top.add(new JLabel("Bank Overhaul 1.0.7"));
         top.add(new JLabel("Tabs + layouts + folders"));
         top.add(new JLabel("Open your bank to use a setup."));
         button(top, "Create folder", () -> folderActions.create(null));

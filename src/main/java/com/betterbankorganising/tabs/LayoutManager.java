@@ -42,9 +42,6 @@ import lombok.Value;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.Client;
-import net.runelite.api.EnumComposition;
-import net.runelite.api.EnumID;
-import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemComposition;
 import net.runelite.api.ItemContainer;
@@ -60,7 +57,6 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.ItemID;
 import net.runelite.api.gameval.VarClientID;
-import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.api.gameval.VarbitID;
 import net.runelite.api.widgets.ItemQuantityMode;
 import net.runelite.api.widgets.JavaScriptCallback;
@@ -854,161 +850,9 @@ public class LayoutManager
 		}
 	}
 
-	private class DefaultLayout implements AutoLayout
-	{
-		@Override
-		public Layout generateLayout(Layout previous)
-		{
-			Layout l = new Layout(previous);
-			List<Integer> removed = new ArrayList<>();
-
-			// Equipment
-			ItemContainer e = client.getItemContainer(InventoryID.WORN);
-			if (e != null)
-			{
-				int[] format = {
-					-1, EquipmentInventorySlot.HEAD.getSlotIdx(), -1,
-					EquipmentInventorySlot.CAPE.getSlotIdx(), EquipmentInventorySlot.AMULET.getSlotIdx(), EquipmentInventorySlot.AMMO.getSlotIdx(),
-					EquipmentInventorySlot.WEAPON.getSlotIdx(), EquipmentInventorySlot.BODY.getSlotIdx(), EquipmentInventorySlot.SHIELD.getSlotIdx(),
-					-1, EquipmentInventorySlot.LEGS.getSlotIdx(), -1,
-					EquipmentInventorySlot.GLOVES.getSlotIdx(), EquipmentInventorySlot.BOOTS.getSlotIdx(), EquipmentInventorySlot.RING.getSlotIdx()
-				};
-				for (int pos = 0, base = 0; pos < format.length; ++pos)
-				{
-					if (pos > 0 && pos % 3 == 0)
-					{
-						base += 8;
-					}
-
-					int lpos = base + (pos % 3);
-					int old = l.getItemAtPos(lpos);
-					if (old != -1)
-					{
-						if (log.isDebugEnabled())
-						{
-							log.debug("Moving {}", itemManager.getItemComposition(old).getName());
-						}
-						removed.add(old);
-					}
-
-					Item item = e.getItem(format[pos]);
-					if (item != null)
-					{
-						l.setItemAtPos(itemManager.canonicalize(item.getId()), lpos);
-					}
-					else
-					{
-						l.setItemAtPos(-1, lpos);
-					}
-				}
-			}
-
-			// Inventory
-			ItemContainer i = client.getItemContainer(InventoryID.INV);
-			if (i != null)
-			{
-				for (int pos = 0, base = 4; pos < i.size(); ++pos)
-				{
-					if (pos > 0 && pos % 4 == 0)
-					{
-						base += 8;
-					}
-
-					int lpos = base + (pos % 4);
-					int old = l.getItemAtPos(lpos);
-					if (old != -1)
-					{
-						removed.add(old);
-					}
-
-					Item item = i.getItem(pos);
-					if (item != null)
-					{
-						l.setItemAtPos(itemManager.canonicalize(item.getId()), lpos);
-					}
-					else
-					{
-						l.setItemAtPos(-1, lpos);
-					}
-				}
-			}
-
-			// Rune pouch
-			if (i != null && hasRunePouch(i))
-			{
-				final int[] RUNEPOUCH_RUNES = {
-					VarbitID.RUNE_POUCH_TYPE_1, VarbitID.RUNE_POUCH_TYPE_2, VarbitID.RUNE_POUCH_TYPE_3, VarbitID.RUNE_POUCH_TYPE_4
-				};
-				final EnumComposition runepouchEnum = client.getEnum(EnumID.RUNEPOUCH_RUNE);
-
-				int lpos = 40;
-				for (int idx = 0; idx < RUNEPOUCH_RUNES.length; ++idx, ++lpos)
-				{
-					int runeId = client.getVarbitValue(RUNEPOUCH_RUNES[idx]);
-					if (runeId > 0)
-					{
-						int itemId = runepouchEnum.getIntValue(runeId);
-
-						int old = l.getItemAtPos(lpos);
-						if (old != -1)
-						{
-							removed.add(old);
-						}
-
-						l.setItemAtPos(itemId, lpos);
-					}
-				}
-			}
-
-			// quiver
-			if (hasQuiver(i, e))
-			{
-				final int quiverAmmo = client.getVarpValue(VarPlayerID.DIZANAS_QUIVER_TEMP_AMMO);
-				l.setItemAtPos(quiverAmmo, 2);
-			}
-
-			// Middle column
-			for (int j = 0; j < 5; ++j)
-			{
-				int idx = j * 8 + 3;
-
-				int old = l.getItemAtPos(idx);
-				if (old != -1)
-				{
-					removed.add(old);
-					l.setItemAtPos(-1, idx);
-				}
-			}
-
-			int pos = 56;
-			for (int itemId : removed)
-			{
-				if (l.count(itemId) == 0)
-				{
-					if (log.isDebugEnabled())
-					{
-						log.debug("Adding {} at {}", itemManager.getItemComposition(itemId).getName(), pos);
-					}
-					l.addItemAfter(itemId, pos++);
-				}
-			}
-
-			return l;
-		}
-
-		private boolean hasRunePouch(ItemContainer inv)
-		{
-			Collection<Integer> runePouchVariations = ItemVariationMapping.getVariations(ItemID.BH_RUNE_POUCH);
-			Collection<Integer> divineRunePouchVariations = ItemVariationMapping.getVariations(ItemID.DIVINE_RUNE_POUCH);
-			return runePouchVariations.stream().anyMatch(inv::contains) || divineRunePouchVariations.stream().anyMatch(inv::contains);
-		}
-
-		private boolean hasQuiver(ItemContainer inv, ItemContainer worn)
-		{
-			final Item cape = worn != null ? worn.getItem(EquipmentInventorySlot.CAPE.getSlotIdx()) : null;
-
-			return (cape != null && client.getItemDefinition(cape.getId()).getIntValue(ParamID.QUIVER_AMMO_AVAILABLE) == 1)
-				|| (inv != null && Arrays.stream(inv.getItems()).anyMatch(item -> client.getItemDefinition(item.getId()).getIntValue(ParamID.QUIVER_AMMO_AVAILABLE) == 1));
-		}
-	}
+    private class DefaultLayout implements AutoLayout
+    {
+        @Override public Layout generateLayout(Layout previous)
+        { return plugin.previewAutoLayout(previous); }
+    }
 }
