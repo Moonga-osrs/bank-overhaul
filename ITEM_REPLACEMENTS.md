@@ -1,6 +1,6 @@
 # Item replacement rules
 
-Local candidate1.2.5. Display matching only: saved tags and layout IDs are retained. Withdrawals use the displayed real bank item through the existing native bank-slot mapping; no extra click or automated repair is introduced.
+Version1.0.6. Display matching only: saved tags and layout IDs are retained. Withdrawals use the displayed real bank item through the existing native bank-slot mapping; no extra click or automated repair is introduced.
 
 ## Controls
 
@@ -19,7 +19,7 @@ Sources: [ornament-kit relationships](https://oldschool.runescape.wiki/w/Ornamen
 
 Automated coverage checks disabled/independent switches, exact Barrows fallback order, usable-before-broken selection, Moons minigame exclusion, charge/functional-upgrade isolation, composed Echo Ahrim states, tag filtering without config writes, real bank quantity checks, and a complete layout rebuild retaining the original ID with one slot. A separate regression checks an empty original placeholder beside an owned75 variant: the latter fills the original slot and the placeholder does not get appended or saved as another layout item. Full check/jar passes209 tests. Manual appearance, withdrawal, setting changes and bank reopening require client testing.
 
-## Temporary slot contract (1.2.1)
+## Temporary slot contract (1.0.6)
 
 Replacement visibility never grants actual tag membership. For each tagged request, bank filtering selects one owned candidate using current quantities. A missing original placeholder is suppressed while a usable counterpart is owned. When no candidate is owned, the original missing/placeholder display is retained. With settings Off, normal saved membership applies again. A live bank rebuild recalculates from current quantities; no replacement selection is persisted.
 
@@ -27,11 +27,11 @@ A layout keeps its original requested ID at its original index, even while drawi
 
 Added tests cover Ancestral/Twisted Ancestral in both directions, no extra visibility when both are owned, restoration and missing-placeholder behavior, all three ordered upgrade chains, backward fallback, both switches enabled, a complete layout with the replacement at index3 and unchanged saved ID, and withdrawal mapped to the actual item's bank slot. Manual client verification remains pending.
 
-Local1.2.2 adds the first explicit variant pair, controlled solely by BUT I DO HAVE IT. Tests verify its independent setting, used/full candidate order, one visible item, original restoration, reverse fallback, unchanged source membership/layout index and native withdrawal of the displayed item.
+adds the first explicit variant pair, controlled solely by BUT I DO HAVE IT. Tests verify its independent setting, used/full candidate order, one visible item, original restoration, reverse fallback, unchanged source membership/layout index and native withdrawal of the displayed item.
 
-Local1.2.3: duplicating a displayed replacement or Storage dose copies the saved request at the source layout index, preserving the original item/dose contract. No new replacement families are added.
+: duplicating a displayed replacement or Storage dose copies the saved request at the source layout index, preserving the original item/dose contract. No new replacement families are added.
 
-## Imbue origins and max capes (1.2.4)
+## Imbue origins and max capes (1.0.6)
 
 Added38 origin-equivalence families:10 ring-state families (nine ring types, suffering recoil state separate), two Salve enchantments,11 Black mask charge counts and15 Slayer helmet styles. Each has the three supported origins. The nine rings are Berserker, Archer, Seers, Warrior, gods, Tyrannical, Treasonous, suffering and Granite. No unimbued counterpart, LMS clone, different mask charge, different helmet colour or different Salve enchantment is admitted. No generic name search is performed. Wristbands have no repeated three-origin family in the supported API and are not guessed from beta content.
 

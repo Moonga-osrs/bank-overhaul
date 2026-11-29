@@ -1,12 +1,12 @@
 # Bank Overhaul review notes
 
-Source version: 1.2.5. The initial RuneLite Plugin Hub submission was merged and its descriptor currently pins 1.0.5. Publishing this source does not update that descriptor or establish review approval for1.2.5.
+Update version: 1.0.6, based on the merged RuneLite Hub version1.0.5. This update requires separate verification.
 
 ## Build and validation
 
 - Java 11, RuneLite 1.13.8, build=standard; no additional production dependency.
 - Local check/jar: 209 regression tests and release metadata/icon/JAR checks pass.
-- Official clean standard-build/package/manifest and API audit pass for1.2.5:558 entries, no disallowed matches. Tooling commit:c9e2fb4fb1d49a860ef68bc6fe34c0dab4f60aa9.
+- Official clean standard-build/package/manifest and API audit pass for1.0.6:558 entries, no disallowed matches. Tooling commit:c9e2fb4fb1d49a860ef68bc6fe34c0dab4f60aa9.
 - Owner-supplied 48x72 icon; upstream BSD notices retained in source and JAR.
 - GitHub Actions runs a separate Java 11 headless regression build. Its status is available on the repository's Actions page.
 
@@ -40,16 +40,12 @@ Version 1.0.2 renames the plugin to Bank Overhaul as requested during review. Th
 
 Version 1.0.5 replaces inherited sprite registrations with free-key allocation and image-identity cleanup, cancels stale lifecycle jobs and binds local actions to actual menu entries. It leaves third-party RuneLite actions untouched in bank/layout handlers. Collision and lifecycle regressions are covered by 175 tests. See COMPATIBILITY.md for the audit boundaries and remaining declared conflicts.
 
-Local 1.1.1 includes camera Off, Shift-drag folder placement, Shift-only native bank-inventory extra-op promotion and a Show/Hide Storage-button setting. Storage relocation and its proxy/menu forwarding have been removed. Native Close stays visible while Storage is open. Tests cover visibility restoration, native action selection and defaults needed by native settings, including repair of the removed last-in-tabs enum value.
+## Update from1.0.5 to1.0.6
 
-Local1.2.0 adds explicit opt-in cosmetic and armour-state display replacements, retaining source tags/layout IDs and native withdrawal routing.151 cosmetic and30 armour families are bundled as static positive-ID data. No wiki/network read occurs at runtime. Upgrade path now includes three explicit owner-supplied chains; BUT I DO HAVE IT now supports only the explicit Amulet of the damned used/full pair. See ITEM_REPLACEMENTS.md for exact scope and pending manual checks.
+- Camera Off option; native Show/Hide Potion Storage button. The native Close operation remains available in Storage.
+- Shift-drag tabs into folders while ordinary dragging reorders; optional native Shift bank-inventory actions. No extra action is synthesized.
+- Temporary same-slot item alternatives:151 cosmetic families,30 armour-state families,39 equivalent-variant families and18 upgrade paths. Requests/membership are not rewritten and native withdrawal uses the displayed real bank item. BETA Barrows & moons remains disabled by default.
+- Storage-backed potion duplication works with zero-count bank placeholders and retains the saved item/dose request.
+- Separate Bank tab settings and owner-requested defaults, preserving valid saved choices and existing data namespaces.
 
-Local1.2.1 selects one visible candidate per original tagged request, resolves cosmetics/upgrades in both directions, preserves exact layout indices and saved request IDs, and keeps native withdrawal routed to the displayed actual bank item. No candidate tag membership is created. Added tests exercise both-direction layout/visibility/withdrawal and ordered path composition; source profiles and native bank contents remain unchanged. These changes were first prepared and tested in Moonga before the source release.
-
-Local1.2.2 adds one explicit used/full variant pair under BUT I DO HAVE IT, using the same temporary slot/visibility/native-withdrawal mechanism. No generic name matching or runtime lookup added.
-
-Local1.2.3 fixes the fallback item-menu anchor for zero-quantity bank entries backed by Potion Storage (quantity rather than membership). Duplication copies the original layout-slot request and stays local; no server withdrawal/action is generated. New tests cover quantity0-present entries, single menu anchoring with/without Examine, click-to-duplicate/save/rebuild and retained original dose. Bank tab settings is a separate native collapsible section, with unchanged keys/defaults.
-
-Local1.2.4 adds38 explicit imbue-origin families and15 cape/max-cape upgrade paths including Dizana. Static rule data only; no new API calls or automated game actions. Same native bank-slot withdrawal and unchanged source request contract apply. Manual testing remains pending.
-
-Local1.2.5 changes only configuration default return values and the Barrows display label, with unchanged keys and valid saved preferences retained. Java11 check/jar and release verification pass209 tests; existing default/reset assertions updated. Official clean standard-build/package/manifest and API audit also pass for1.2.5 (558 entries, no disallowed matches).
+All209 tests and local release checks pass. The official standard build/package/manifest and558-entry API audit pass with no disallowed matches. The ordinary-client manual regression matrix remains documented as pending in TESTING.md. Automated checks do not establish RuneLite review approval for this update.

@@ -2,7 +2,7 @@
 
 Manage bank tabs, folders, layouts and potion storage.
 
-Source release: 1.2.5. RuneLite Plugin Hub currently pins 1.0.5; its initial submission was merged. Publishing this GitHub source release does not update the Hub descriptor. This version includes the controls below; see [COMPATIBILITY.md](COMPATIBILITY.md).
+Release: 1.0.6, submitted as an update to the merged RuneLite Plugin Hub version1.0.5. This version includes the controls below; see [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Features
 
@@ -106,11 +106,11 @@ Bank tab settings is a separate collapsible section for Use tabs, Remember last 
 
 Storage-backed potion layout items can be duplicated even when a bank entry exists only at quantity0. The duplicate copies the saved layout request rather than a temporarily displayed dose/variant. Release/Examine and native storage withdrawal remain available.
 
-Local1.2.4 adds38 explicit imbue-origin families under BUT I DO HAVE IT: all nine supported ring types (with separate suffering recoil states), Salve(i)/(ei), each Black mask charge state and each Slayer helmet style. Only the origin differs; unimbued items, LMS copies, colours and different charge states are kept separate. Amulet of the damned remains supported.
+This update adds38 explicit imbue-origin families under BUT I DO HAVE IT: all nine supported ring types (with separate suffering recoil states), Salve(i)/(ei), each Black mask charge state and each Slayer helmet style. Only the origin differs; unimbued items, LMS copies, colours and different charge states are kept separate. Amulet of the damned remains supported.
 
 Upgrade path also maps each of the14 original capes/devices to its corresponding max cape from the [Wiki variants list](https://oldschool.runescape.wiki/w/Max_cape#Variants). Dizana has its own path: Dizana's quiver -> Blessed Dizana's quiver -> Dizana's max cape. Usable locked versions are included beside the corresponding step. Broken/mangled, uncharged-quiver, max hoods and the generic max cape are not substitute steps. The request stays first, then subsequent steps, then preceding ones if needed. All matches remain temporary in the original layout slot.
 
-## Defaults (1.2.5)
+## Defaults (1.0.6)
 
 | Section | Setting | Default |
 | --- | --- | --- |
