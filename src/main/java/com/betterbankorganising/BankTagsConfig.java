@@ -92,7 +92,7 @@ public interface BankTagsConfig extends Config
     default String dislikedPotions() { return ""; }
 
     @ConfigItem(keyName = "importFromRuneLite", name = "Import bank tag tabs from runelite",
-        description = "Import only listed tabs from the current RuneLite profile. Existing tabs stay unchanged. Resets automatically.", hidden = true)
+        description = "Import listed Bank Tags and Inventory Setups with folders from the current RuneLite profile. Existing tabs stay unchanged. Resets automatically.", hidden = true)
     default boolean importFromRuneLite() { return false; }
 
     @ConfigItem(keyName = "importFromFiles", name = "Legacy import action", description = "Compatibility key for earlier versions.", hidden = true)

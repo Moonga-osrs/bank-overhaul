@@ -15,6 +15,7 @@ final class BankTabImport
     {
         final Map<String, Entry> tags = new LinkedHashMap<>();
         final Set<String> tabs = new LinkedHashSet<>();
+        final Map<String,BankFolder> folders = new LinkedHashMap<>();
         Entry tag(String name)
         {
             return tags.computeIfAbsent(name, key -> {

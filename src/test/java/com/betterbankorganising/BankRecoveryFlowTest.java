@@ -45,6 +45,31 @@ public class BankRecoveryFlowTest
         field("config",new BankTagsConfig(){public void position(int i){} public void tab(String s){}});
         doNothing().when(plugin).openTag(anyString(),nullable(Layout.class)); doNothing().when(plugin).openBankTag(anyString()); doNothing().when(plugin).syncBankLibrary();
     }
+    @Test public void pastedInventorySetupUsesConfirmationAndBecomesAnOrdinaryTab() throws Exception
+    {
+        Map<String,String> values=new HashMap<>();
+        when(config.getConfiguration(anyString(),anyString())).thenAnswer(i->values.get(i.getArgument(0)+"."+i.getArgument(1)));
+        when(config.getConfigurationKeys(anyString())).thenAnswer(i->values.keySet().stream().filter(k->k.startsWith(i.getArgument(0))).collect(java.util.stream.Collectors.toList()));
+        doAnswer(i->{values.put(i.getArgument(0)+"."+i.getArgument(1),String.valueOf((Object)i.getArgument(2)));return null;}).when(config).setConfiguration(anyString(),anyString(),any());
+        doAnswer(i->{values.put(i.getArgument(0)+"."+i.getArgument(1),String.valueOf((Object)i.getArgument(2)));return null;}).when(config).setConfiguration(anyString(),anyString(),any(Object.class));
+        net.runelite.client.config.ConfigProfile profile=mock(net.runelite.client.config.ConfigProfile.class); when(profile.getId()).thenReturn(42L); when(config.getProfile()).thenReturn(profile); field("libraryProfileId",42L); field("gson",new Gson());
+        ItemManager items=mock(ItemManager.class); when(items.canonicalize(anyInt())).thenAnswer(i->i.getArgument(0)); field("itemManager",items);
+        ClientThread thread=mock(ClientThread.class); doAnswer(i->{((Runnable)i.getArgument(0)).run();return null;}).when(thread).invokeLater(any(Runnable.class)); field("clientThread",thread);
+        RuneLiteImportConfirmation confirmation=mock(RuneLiteImportConfirmation.class); field("runeLiteImportConfirmation",confirmation);
+        String json="{\"setup\":{\"name\":\"Exported Setup\",\"inv\":[{\"id\":385}]},\"layout\":[385,-1,385]}";
+        plugin.importSharedTag(json); javax.swing.SwingUtilities.invokeAndWait(()->{}); assertTrue(values.isEmpty()); verify(layouts,never()).saveLayout(any());
+        when(confirmation.confirmInventorySetups()).thenReturn(true);
+        plugin.importSharedTag(json); javax.swing.SwingUtilities.invokeAndWait(()->{});
+        assertEquals("exported setup",values.get(BankLibraryStore.ENGINE+".tagtabs")); verify(tags,atLeastOnce()).addTag(385,"exported setup",false);
+        org.mockito.ArgumentCaptor<Layout> imported=org.mockito.ArgumentCaptor.forClass(Layout.class); verify(layouts).saveLayout(imported.capture()); assertEquals(385,imported.getValue().getItemAtPos(2));
+        assertEquals("",values.get(BankLibraryStore.ENGINE+".folder_exported setup")); assertNotNull(values.get(BankLibraryStore.ENGINE+".origin_exported setup"));
+        List<Runnable> queued=new ArrayList<>(); doAnswer(i->{queued.add(i.getArgument(0));return null;}).when(thread).invokeLater(any(Runnable.class));
+        plugin.importSharedTag(json.replace("Exported Setup","Blocked Setup")); javax.swing.SwingUtilities.invokeAndWait(()->{});
+        when(config.getRSProfileKey()).thenReturn("b"); queued.forEach(Runnable::run);
+        verify(layouts,times(1)).saveLayout(any()); assertEquals("exported setup",values.get(BankLibraryStore.ENGINE+".tagtabs"));
+
+    }
+
     @Test public void occupiedNamePromptsAndCancelDoesNotRestoreButFreshNameDoes()
     {
         BankRecovery.SavedTab saved=new BankRecovery.SavedTab(); saved.tab=new BankTab(); saved.tab.name="cox";

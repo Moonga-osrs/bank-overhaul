@@ -115,6 +115,8 @@ public class BankRecovery
             }
             if (!folder.isEmpty()) store.library.folderSettings.get(folder).expanded = true;
             config.setConfiguration(BankLibraryStore.ENGINE,"folder_"+name,folder);
+            if(saved.tab.origin!=null) config.setConfiguration(BankLibraryStore.ENGINE,"origin_"+name,saved.tab.origin);
+            else config.unsetConfiguration(BankLibraryStore.ENGINE,"origin_"+name);
             store.library.rootOrder.add(Math.max(0,Math.min(saved.rootPosition,store.library.rootOrder.size())),"tag:"+name);
             store.capture();
             if (trash) { List<SavedTab> entries = entries(true); entries.removeIf(t -> t.id.equals(id)); save(true,entries); }

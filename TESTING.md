@@ -1,6 +1,6 @@
 # Bank Overhaul manual release checks
 
-Update version: 1.0.7; baseline merged RuneLite Hub version: 1.0.6. The owner accepted the Moonga-tested version for initial submission. This ordinary-client regression checklist remains open; automated tests and owner acceptance do not mark individual cases as passed.
+Update version: 1.0.8; baseline merged RuneLite Hub version: 1.0.7. The owner accepted the Moonga-tested version for initial submission. This ordinary-client regression checklist remains open; automated tests and owner acceptance do not mark individual cases as passed.
 
 Run `./gradlew runIsolated` with Java 11 (Windows: `gradlew.bat runIsolated`). This starts the ordinary RuneLite development client with an empty home under `build/test-home`. The player logs in and performs all game actions manually. Do not use a valuable existing profile for Reset tests. Do not enable the private build alongside this candidate.
 
@@ -93,3 +93,17 @@ Scroll down and switch between plugin tabs, All tabs, numbered bank tabs and Mai
 ## Empty-tab auto-layout button (1.0.7)
 
 The old Rows button must now be labelled Zigzag or Presets according to Auto-layout style. Hover and click that first footer button and check both produce the selected arrangement; Keep in Manage is not required for this direct empty-tab action. Changing style updates the label and preview. Gear layout remains a separate fixed equipment/inventory shape. Full check/jar passes240 tests; toolbar event wiring and actual plugin preview/save routing are covered.
+
+
+## Inventory Setups, worn menus and search (1.0.8)
+
+- Confirm No and verify no import occurs. Import the current profile; verify all sections (including empty ones), per-section tab order, unassigned tabs, icons and all five containers plus additional items. Compare an explicit imported layout against its source, including empty positions and repeated items. Check fuzzy variants. Source settings must stay unchanged.
+- Reimport, rename an imported tab, delete/restore from Trash and reimport again: no duplicate active copies. A conflicting existing tab/tag is preserved and the imported tab receives a fresh name. Multiple sections produce separate tabs. Test invalid JSON/IDs/layouts, a write failure and profile/account switching before queued import; no partial destination changes.
+- Paste a portable setup JSON via the bank's default Import and via the optional sidebar. It must become an ordinary bank tab. Test arrays/bundles and section-only exports; the latter require matching setups in this profile. Old profile formats must not revive after V3 migration.
+- Right-click the native Show worn items button: Bank Overhaul > folder > Open tab. Verify No folder, empty folders, paged long lists, changed accounts/revisions and normal native/third-party options.
+- Search normal bank text: matching tab icons/names precede an Items separator, then unchanged native item results. Open a matching tab. Test no matches, no item matches, clearing/changing search, scrolling a long list, native bank rebuilds, Storage, disabling and closing. No overlapping captions, repeated offsets, duplicate controls or accidental native item actions. Live geometry/input validation remains pending.
+
+
+## Combined RuneLite import (1.0.8)
+
+The main RuneLite import must include Inventory Setups and folders even without any core Bank Tags. Test a name shared by both sources, repeat import, No, stale profile/account and malformed data in either source. Both sources prepare before one transaction; failure must not partially import Bank Tags first. Covered by two planner tests and the existing full lifecycle test extended through the real import action.

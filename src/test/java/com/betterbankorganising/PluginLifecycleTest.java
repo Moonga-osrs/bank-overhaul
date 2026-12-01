@@ -77,6 +77,8 @@ public class PluginLifecycleTest
                 bind(BankConflictWarning.class).toInstance(mock(BankConflictWarning.class));
                 bind(ReplacementTooltip.class).toInstance(mock(ReplacementTooltip.class));
                 bind(BankRecoveryControls.class).toInstance(mock(BankRecoveryControls.class));
+                bind(WornTabMenus.class).toInstance(mock(WornTabMenus.class));
+                bind(BankTabSearch.class).toInstance(mock(BankTabSearch.class));
                 bind(net.runelite.client.ui.overlay.OverlayManager.class).toInstance(mock(net.runelite.client.ui.overlay.OverlayManager.class));
                 bind(BankLibraryStore.class).toInstance(store);
                 bind(ConfigManager.class).toInstance(config);
@@ -179,6 +181,9 @@ public class PluginLifecycleTest
         data.put("banktags.tagtabs", "zulrah");
         data.put("banktags.icon_zulrah", "385");
         data.put("banktags.item_385", "zulrah");
+        data.put("inventorysetups.setupsV3_"+InventorySetupsImport.hash("Zulrah"),"{\"name\":\"Zulrah\",\"inv\":[{\"id\":3024}]}");
+        data.put("inventorysetups.sections","[{\"name\":\"Imported setups\",\"setups\":[\"Zulrah\"]}]");
+
         when(confirmation.confirm()).thenReturn(false);
         Map<String, String> beforeNo = new LinkedHashMap<>(data);
         plugin.importFromRuneLite();
@@ -197,6 +202,10 @@ public class PluginLifecycleTest
         inputActions = new ArrayList<>(pending); pending.clear(); inputActions.forEach(Runnable::run);
         SwingUtilities.invokeAndWait(() -> {});
         assertTrue(store.names().contains("zulrah"));
+        assertTrue("The same RuneLite action must include Inventory Setups",store.names().contains("zulrah (2)"));
+        assertEquals("Imported setups",data.get(BankLibraryStore.ENGINE+".folder_zulrah (2)"));
+        assertTrue(store.library.folders.contains("Imported setups"));
+
         assertTrue(store.names().contains("cox"));
         assertEquals("zulrah", data.get("banktags.tagtabs"));
         Map<String, String> afterImport = new LinkedHashMap<>(data);

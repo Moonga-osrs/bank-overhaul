@@ -20,6 +20,8 @@ public final class BankLibraryPanel extends PluginPanel
         void expanded(String name, boolean expanded);
         void move(String tag, String folder);
         Icon icon(int itemId);
+        default void importInventorySetups() { }
+        default void importInventoryExport(String value) { throw new IllegalArgumentException("Use the bank Import menu for Inventory Setups exports."); }
     }
     private BankLibrary library;
     private final TagCodec codec;
@@ -46,7 +48,7 @@ public final class BankLibraryPanel extends PluginPanel
         setLayout(new BorderLayout(0, 8));
         JPanel top = new JPanel();
         top.setLayout(new BoxLayout(top, BoxLayout.Y_AXIS));
-        top.add(new JLabel("Bank Overhaul 1.0.7"));
+        top.add(new JLabel("Bank Overhaul 1.0.8"));
         top.add(new JLabel("Tabs + layouts + folders"));
         top.add(new JLabel("Open your bank to use a setup."));
         button(top, "Create folder", () -> folderActions.create(null));
@@ -55,6 +57,8 @@ public final class BankLibraryPanel extends PluginPanel
         importButton.setToolTipText("Import bank tag tabs from RuneLite");
         importButton.addActionListener(event -> importRuneLite.run());
         top.add(importButton);
+        JButton inventoryImport=new JButton("Import Inventory Setups");
+        inventoryImport.addActionListener(event -> folderActions.importInventorySetups()); top.add(inventoryImport);
         top.add(importStatus);
         button(top, "Refresh from bank", reload);
         add(top, BorderLayout.NORTH);
@@ -150,6 +154,8 @@ public final class BankLibraryPanel extends PluginPanel
         JTextArea input = new JTextArea(9, 22);
         input.setLineWrap(true);
         if (JOptionPane.showConfirmDialog(this, new JScrollPane(input), "Paste a tag export", JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return;
+        String value=input.getText().stripLeading();
+        if(value.startsWith("{") || value.startsWith("[")) { folderActions.importInventoryExport(value); return; }
         BankTab tab = codec.decode(input.getText());
         String folder = chooseFolder(tab.folder);
         if (folder == null) return;

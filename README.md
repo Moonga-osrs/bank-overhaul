@@ -2,14 +2,18 @@
 
 Manage bank tabs, folders, layouts and potion storage.
 
+Version1.0.8 adds Inventory Setups profile/JSON import, combined RuneLite import, folder menus on Show worn items, and tab matches above native bank search results.
+
 Version1.0.7 adds undo/redo, a ten-tab Trash, tab storage with hover previews, Zigzag/Presets auto-layout, tab-switch scroll reset and delayed replacement hover explanations.
 
-Release: 1.0.7, submitted as an update to the merged RuneLite Plugin Hub version1.0.6. This version includes the controls below; see [COMPATIBILITY.md](COMPATIBILITY.md).
+Release: 1.0.8, submitted as an update to the merged RuneLite Plugin Hub version1.0.7. This version includes the controls below; see [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Features
 
 - Create, rename, reorder and group tabs into folders with item icons.
 - Import active tabs from the selected RuneLite profile or import shared tabs from the clipboard.
+- Import Inventory Setups sections as folders and setups as ordinary tabs via Import > From Inventory Setups. Inventory Setups JSON in From clipboard (or the optional sidebar) is detected automatically.
+- Open folders and their tabs from Show worn items > Bank Overhaul. Normal bank searches show matching tabs above a separator and native item results.
 - Keep existing tabs unchanged when importing from RuneLite. The import requires an explicit Yes confirmation.
 - Create rows or an equipment/inventory layout from your current setup, including rune pouch contents.
 - Organise Potion Storage into categories, with dislikes and optional smooth scrolling.
@@ -145,3 +149,19 @@ These values apply to new/missing preferences and reset. Valid saved user choice
 Bank tab settings includes Replacement tooltip delay, default3 seconds (range0-30;0 is immediate). Hover a temporarily substituted item to see Saved and Shown item names after that delay. There is no persistent icon/label. Normal items and ordinary Potion Storage dose/source changes do not receive this explanation. Only explicit enabled replacement families qualify.
 
 Moving to another item, leaving it, opening a context menu, dragging, closing the bank, changing account/tab or changing the delay restarts the timer. The same behavior supports layout and non-layout plugin tabs. The overlay only explains the current view; no tags, layout requests, item definitions or bank operations are changed. Existing native/third-party tooltips retain their own behavior.
+
+
+## Import Inventory Setups
+
+Use the bank chest menu > Import > From Inventory Setups, or the optional sidebar's Import Inventory Setups button. Confirm Yes to copy the current RuneLite profile; the source plugin need not be running. No profile files or other accounts are scanned. A portable setup JSON, array of setup exports, or setup/section bundle can also be pasted through From clipboard. Section-only exports resolve their setup names from the current profile.
+
+Sections become folders, including empty sections; missing folders are created and existing folder metadata is preserved. Section order and setup order inside each section are retained. Unassigned setups remain outside folders. A setup in multiple sections gets a distinct tab in each, with a unique name. Existing tabs and detached item tags are protected by name suffixes. Import identities survive tab rename and Trash restore; repeated imports leave those tabs unchanged. Source data is never changed. Undo can reverse the import as one organisation edit.
+
+Inventory, equipment, rune pouch, bolt pouch, quiver, additional filtered items, icons and fuzzy memberships are converted. An explicit core layout takes precedence over a portable/legacy fallback as applicable to the source; saved positions, gaps, duplicates and layout-only items are retained. Without a layout, the selected Zigzag/Presets style generates one from the saved setup, including all duplicated slots. V3 is authoritative after migration; older V2/V1 data is read only before migration. Invalid data stops the entire import; failed writes roll back destination tabs and folders.
+
+Bank Overhaul tabs display actual bank/storage quantities. Inventory Setups quantity targets, notes, spellbooks, attack styles and highlight colours are not bank-tab behaviors and are not activated by this conversion; the original Inventory Setups data retains them.
+
+Format reference: [Inventory Setups persistence and serialization](https://github.com/dillydill123/inventory-setups/tree/16f2c0a319672c2e19738276a17de63aea7216fa/src/main/java/inventorysetups).
+
+
+The main Import bank tag tabs from runelite action (including Import > From RuneLite and the empty-library button) imports both active Bank Tags and Inventory Setups with their folders in one confirmed transaction. Both sources are validated first; name collisions between the two sources receive a fresh Inventory Setups tab name. Repeating the combined import keeps existing copies unchanged. The separate From Inventory Setups entry remains available for importing only that source.

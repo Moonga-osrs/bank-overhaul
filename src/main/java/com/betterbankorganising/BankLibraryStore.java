@@ -100,7 +100,7 @@ public final class BankLibraryStore
         for (String name : names()) existing.add(Text.standardize(name));
         for (BankTab tab : library.tabs) existing.add(Text.standardize(tab.name));
         if (!Collections.disjoint(existing, imported.tabs)) throw new IllegalStateException("A tab was added while importing.");
-        if (!imported.tabs.isEmpty()) importData(imported, tags, layouts);
+        if (!imported.tabs.isEmpty() || !imported.folders.isEmpty()) importData(imported, tags, layouts);
     }
 
     private void importData(BankTabImport.Data imported, TagManager tags, LayoutManager layouts)
@@ -112,15 +112,19 @@ public final class BankLibraryStore
             before.put(suffix, config.getConfiguration(ENGINE, suffix));
         }
         String savedLibrary = config.getConfiguration("betterbankorganising", "libraryV1");
+        boolean inventoryImport=!imported.folders.isEmpty() || imported.tags.values().stream().anyMatch(entry -> entry.tab.origin!=null);
         try
         {
+            for (Map.Entry<String,BankFolder> folder : imported.folders.entrySet())
+                if (!library.folders.contains(folder.getKey()))
+                { library.folders.add(folder.getKey()); library.folderSettings.put(folder.getKey(),folder.getValue()); }
             List<String> names = names();
             for (String name : imported.tabs) if (!names.contains(name)) names.add(name);
             for (Map.Entry<String, BankTabImport.Entry> pair : imported.tags.entrySet())
             {
                 String name = pair.getKey();
                 BankTabImport.Entry entry = pair.getValue();
-                for (String prefix : Arrays.asList("icon_", "layout_", "hidden_", "folder_"))
+                for (String prefix : Arrays.asList("icon_", "layout_", "hidden_", "folder_", "origin_"))
                 {
                     if (config.getConfiguration(ENGINE, prefix + name) != null) config.unsetConfiguration(ENGINE, prefix + name);
                 }
@@ -136,8 +140,11 @@ public final class BankLibraryStore
                 }
                 if (entry.icon)
                     config.setConfiguration(ENGINE, "icon_" + name, entry.tab.iconItemId);
+                if(inventoryImport) config.setConfiguration(ENGINE,"folder_"+name,entry.tab.folder);
+                if (entry.tab.origin!=null) config.setConfiguration(ENGINE,"origin_"+name,entry.tab.origin);
             }
             config.setConfiguration(ENGINE, "tagtabs", Text.toCSV(names));
+            if(inventoryImport) capture();
             selectFolder("");
         }
         catch (RuntimeException ex)
@@ -156,6 +163,7 @@ public final class BankLibraryStore
                 if (savedLibrary == null) config.unsetConfiguration("betterbankorganising", "libraryV1");
                 else config.setConfiguration("betterbankorganising", "libraryV1", savedLibrary);
             }
+            load();
             throw ex;
         }
     }
@@ -183,6 +191,7 @@ public final class BankLibraryStore
                 if (!folder.isEmpty() && !library.folders.contains(folder)) library.folders.add(folder);
             }
             tab.iconItemId = icon == null ? net.runelite.api.gameval.ItemID.SPADE : Integer.parseInt(icon);
+            tab.origin = config.getConfiguration(ENGINE,"origin_"+name);
             tab.itemIds.clear();
             for (String key : config.getConfigurationKeys(ENGINE + ".item_"))
             {

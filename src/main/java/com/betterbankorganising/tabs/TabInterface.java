@@ -1017,6 +1017,8 @@ public class TabInterface
 
 		layoutManager.removeLayout(tag);
 
+        tagManager.forgetImportOrigin(tag);
+
         plugin.syncBankLibrary();
 
 		repositionButtons();
@@ -1340,6 +1342,7 @@ public class TabInterface
         menuAction(menu, "From RuneLite", plugin::importFromRuneLite);
         net.runelite.api.MenuEntry storage = menu.createMenuEntry(0).setOption("From storage").setTarget("").setType(MenuAction.RUNELITE);
         plugin.attachStoredTabs(storage.createSubMenu());
+        menuAction(menu,"From Inventory Setups",plugin::importFromInventorySetups);
     }
 
     void attachNewTabMenu(MenuEntry entry)

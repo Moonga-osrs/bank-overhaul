@@ -124,7 +124,7 @@ public final class SetupToolbar
             backgrounds[0].setTextColor(over ? 0x756347 : 0x564b3b);
             buttons[0].setTextColor(over ? 0xffdf86 : 0xffb84d);
             if (over && tooltips != null) tooltips.add(new net.runelite.client.ui.overlay.tooltip.Tooltip(
-                "Import active tabs from your current RuneLite profile.<br>You will be asked to confirm first."));
+                "Import Bank Tags and Inventory Setups from your current RuneLite profile.<br>You will be asked to confirm first."));
             return;
         }
         buttons[0].setText(settings.autoLayoutStyle() == AutoLayoutStyle.PRESETS ? "Presets" : "Zigzag"); buttons[0].setAction(0, OPTIONS[0]);

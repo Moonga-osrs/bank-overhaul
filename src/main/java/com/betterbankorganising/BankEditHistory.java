@@ -26,7 +26,7 @@ public class BankEditHistory
     static boolean organisationKey(String key)
     {
         return key.equals("tagtabs") || key.startsWith("item_") || key.startsWith("layout_")
-            || key.startsWith("icon_") || key.startsWith("folder_") || key.startsWith("hidden_");
+            || key.startsWith("icon_") || key.startsWith("folder_") || key.startsWith("hidden_") || key.startsWith("origin_");
     }
 
     private String scope()

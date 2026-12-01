@@ -14,6 +14,7 @@ public final class BankTab
     public List<Integer> itemIds = new ArrayList<>();
     public Map<Integer, Integer> layout = new LinkedHashMap<>(); // slot -> item ID
     public String originalExport;
+    public String origin; // Import identity, independent of a user-renamed tab.
 
     @Override
     public String toString() { return name; }

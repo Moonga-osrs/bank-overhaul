@@ -1,12 +1,12 @@
 # Bank Overhaul review notes
 
-Update version: 1.0.7, based on the merged RuneLite Hub version1.0.6. This update requires separate verification.
+Update version: 1.0.8, based on the merged RuneLite Hub version1.0.7. This update requires separate verification.
 
 ## Build and validation
 
 - Java 11, RuneLite 1.13.8, build=standard; no additional production dependency.
-- Local check/jar: 240 regression tests and release metadata/icon/JAR checks pass.
-- Official clean standard-build/package/manifest and API audit pass for1.0.7:564 entries, no disallowed matches. Tooling commit:c9e2fb4fb1d49a860ef68bc6fe34c0dab4f60aa9.
+- Local check/jar: 260 regression tests and release metadata/icon/JAR checks pass.
+- Official clean standard-build/package/manifest and API audit pass for1.0.8:597 entries, no disallowed matches. Tooling commit:c9e2fb4fb1d49a860ef68bc6fe34c0dab4f60aa9.
 - Owner-supplied 48x72 icon; upstream BSD notices retained in source and JAR.
 - GitHub Actions runs a separate Java 11 headless regression build. Its status is available on the repository's Actions page.
 
@@ -58,3 +58,12 @@ The replacement explanation is a standard native RuneLite tooltip overlay, witho
 Recovery stores only this plugin's organisation data in the selected RuneLite profile. Undo/redo is session-only, capped at 50 snapshots, and excludes native bank state and preferences. Persistent Trash is capped at 10 tabs; explicit Storage is separate. Restoring uses a fresh name when the original tab/tag name exists, with validation and rollback. Account/profile/library revision and bank context guard menu/prompt callbacks. Hover thumbnails compose saved item sprites locally and never mutate the bank.
 
 The two title arrows and Trash are owned widgets; native title space is restored only if its geometry still matches this plugin's adjustment. Auto-layout adapts the BSD-licensed Bank Tag Layouts Zigzag/Presets generator, with source/license in both notices files. Its Keep/Cancel preview requires an explicit current-bank action; no server actions or bank-item moves are automated. The first setup footer button also uses the selected style; Gear layout remains separate.
+
+
+## Update from1.0.7 to1.0.8
+
+Converts current-profile Inventory Setups sections/containers/icons/layouts into ordinary plugin tabs/folders. Portable JSON and bulk/section exports use the same validated conversion. The main RuneLite import now prepares Bank Tags and Inventory Setups together before a single rollback-capable destination transaction. Source settings stay read-only; incoming names are reserved across both sources and existing tabs/tags are preserved. Per-tab origins support idempotent imports and survive rename/Trash restore. Quantity targets, notes, spellbooks and highlight preferences are not activated as bank behavior.
+
+Adds folder navigation to the native Show worn items menu without replacing the original action. Adds matching tabs above native bank search results with a separator. Search changes only guarded UI geometry and owned widgets; native item IDs/filtering/actions remain unchanged. Large result lists are virtualized. Context-bound callbacks reject changed profile/account/library/query/widget state. Reset/shutdown/bank rebuild/close restore owned UI modifications. No new dependencies, remote endpoints, profile-file access or server-action automation.
+
+Validation:260 Java11 regression tests and release checks, plus the official standard package/manifest/API audit. Live manual appearance checks remain in TESTING.md. Reference format: Inventory Setups16f2c0a319672c2e19738276a17de63aea7216fa.

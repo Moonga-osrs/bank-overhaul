@@ -378,7 +378,7 @@ public class FolderMenuTest
         doNothing().when(importing).performNewTabAction(4);
         HoverMenu hover = new HoverMenu("Import");
         importing.attachImportMenu(hover.parent);
-        assertArrayEquals(new String[]{"From clipboard", "From RuneLite"}, hover.actions.keySet().toArray(new String[0]));
+        assertArrayEquals(new String[]{"From clipboard", "From RuneLite", "From Inventory Setups"}, hover.actions.keySet().toArray(new String[0]));
         verify(plugin).attachStoredTabs(any());
         org.mockito.ArgumentCaptor<Consumer<MenuEntry>> click = org.mockito.ArgumentCaptor.forClass(Consumer.class);
         verify(hover.parent).onClick(click.capture());
@@ -388,6 +388,7 @@ public class FolderMenuTest
         verify(importing, times(2)).performNewTabAction(4);
         hover.actions.get("From RuneLite").run();
         verify(plugin).importFromRuneLite();
+        hover.actions.get("From Inventory Setups").run(); verify(plugin).importFromInventorySetups();
     }
 
     @Test public void overviewHeaderIsNonInteractiveAndClearsReusedIconActions()

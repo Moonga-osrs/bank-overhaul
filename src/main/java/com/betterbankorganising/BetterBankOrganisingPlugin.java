@@ -91,6 +91,8 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
     @Inject private BankEditHistory bankEditHistory;
     @Inject private BankRecovery bankRecovery;
     @Inject private BankRecoveryControls recoveryControls;
+    @Inject private WornTabMenus wornTabMenus;
+    @Inject private BankTabSearch bankTabSearch;
     @Inject private BankLibraryStore libraryStore;
     @Inject private com.google.gson.Gson gson;
     @Inject private net.runelite.client.ui.ClientToolbar toolbar;
@@ -123,6 +125,8 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
         libraryPanel = new BankLibraryPanel(libraryStore.library, new TagCodec(gson), this::saveLibrary,
             this::openLibraryTab, this::refreshLibrary, this::importFromRuneLite, new BankLibraryPanel.FolderActions() {
                 public void create(String moveTag) { createBankFolder(moveTag); }
+                public void importInventorySetups() { importFromInventorySetups(); }
+                public void importInventoryExport(String value) { importSharedTag(value); }
                 public void rename(String name) { renameBankFolder(name); }
                 public void remove(String name) { removeBankFolder(name); }
                 public void chooseIcon(String name) { clientThread.invokeLater(() -> tabInterface.chooseFolderIcon(name)); }
@@ -692,22 +696,21 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
                 String sourceAccount = configManager.getRSProfileKey();
                 if (sourceProfile == Long.MIN_VALUE || sourceAccount == null || sourceAccount.isBlank()
                     || sourceProfile != libraryProfileId) throw new IllegalStateException("Profile is changing.");
-                RuneLiteTabImport.Result prepared = libraryStore.prepareRuneLiteImport();
+                CombinedRuneLiteImport prepared = CombinedRuneLiteImport.read(libraryStore,configManager,gson,itemManager,config.autoLayoutStyle());
                 BankTabImport.Data data = prepared.data;
-                if (prepared.activeTabs == 0)
+                if (!prepared.changes())
                 {
-                    result = "No active bank tabs found in your current RuneLite profile.";
-                }
-                else if (data.tabs.isEmpty())
-                {
-                    result = "All " + prepared.existingTabs + " active RuneLite tabs already exist. Nothing was changed.";
+                    result = prepared.kept==0 ? "No bank tabs or Inventory Setups found in your current RuneLite profile."
+                        : "All " + prepared.kept + " RuneLite tabs/setups already exist. Nothing was changed.";
                 }
                 else
                 {
                     if (session != librarySession || sourceProfile != currentProfileId()
                         || client.getGameState() != net.runelite.api.GameState.LOGGED_IN
                         || !java.util.Objects.equals(sourceAccount, configManager.getRSProfileKey())) return;
+                    bankEditHistory.checkpoint();
                     libraryStore.importRuneLiteTabs(data, tagManager, layoutManager);
+                    bankEditHistory.checkpoint();
                     try
                     {
                         if (client.getWidget(InterfaceID.Bankmain.ITEMS_CONTAINER) != null)
@@ -717,13 +720,14 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
                         }
                     }
                     catch (RuntimeException ignored) { /* A closing bank does not invalidate a successful import. */ }
-                    result = "Imported " + data.tabs.size() + " active RuneLite tabs. " + prepared.existingTabs + " existing tabs kept unchanged.";
+                    result = "Imported " + prepared.bankTabs + " bank tabs and " + prepared.inventoryTabs + " Inventory Setups tabs; "
+                        + prepared.newFolders + " folders created. " + prepared.kept + " existing imports kept unchanged.";
                     imported = true;
                 }
             }
             catch (IllegalArgumentException ex)
             {
-                result = "The active RuneLite tabs contain invalid data. Nothing was imported; your existing tabs were kept.";
+                result = "Bank Tags or Inventory Setups contains invalid data. Nothing was imported; your existing tabs were kept.";
             }
             catch (RuntimeException ex)
             {
@@ -741,8 +745,52 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
         });
     }
 
+    public void importFromInventorySetups() { importInventorySetups(null); }
+
+    private boolean inventoryImportReady(long session,long profile,String account)
+    {
+        return running && session==librarySession && profile!=Long.MIN_VALUE && profile==libraryProfileId
+            && profile==currentProfileId() && account!=null && !account.isBlank()
+            && java.util.Objects.equals(account,configManager.getRSProfileKey())
+            && client.getGameState()==net.runelite.api.GameState.LOGGED_IN;
+    }
+
+    private void importInventorySetups(String clipboard)
+    {
+        long session=librarySession, profile=currentProfileId(); String account=configManager.getRSProfileKey();
+        javax.swing.SwingUtilities.invokeLater(() -> {
+            if(!running || session!=librarySession || runeLiteConfirmationPending || runeLiteImportPending) return;
+            runeLiteConfirmationPending=true; boolean confirmed;
+            try { confirmed=runeLiteImportConfirmation.confirmInventorySetups(); }
+            finally { runeLiteConfirmationPending=false; }
+            if(!confirmed) return;
+            clientThread.invokeLater(() -> {
+                if(!inventoryImportReady(session,profile,account) || runeLiteImportPending) return;
+                runeLiteImportPending=true;
+                try
+                {
+                    InventorySetupsImport reader=new InventorySetupsImport(gson,itemManager,config.autoLayoutStyle());
+                    InventorySetupsImport.Source source=clipboard==null?reader.read(configManager):reader.clipboard(clipboard,configManager);
+                    InventorySetupsImport.Result prepared=reader.plan(source,configManager,libraryStore.library);
+                    if(!inventoryImportReady(session,profile,account)) return;
+                    bankEditHistory.checkpoint();
+                    libraryStore.importRuneLiteTabs(prepared.data,tagManager,layoutManager);
+                    bankEditHistory.checkpoint();
+                    refreshRecoveredLibrary();
+                    recoveryMessage("Inventory Setups: imported "+prepared.data.tabs.size()+" tabs; "+prepared.skipped
+                        +" previously imported tabs kept. "+prepared.renamed+" names adjusted to avoid conflicts.");
+                }
+                catch(RuntimeException error)
+                { recoveryMessage("Inventory Setups import failed. Existing tabs and source data were retained. "+(error instanceof IllegalArgumentException?error.getMessage():"Try again after profile switching finishes.")); }
+                finally { runeLiteImportPending=false; }
+            });
+        });
+    }
+
     public void importSharedTag(String value)
     {
+        if(value!=null && (value.stripLeading().startsWith("{") || value.stripLeading().startsWith("[")))
+        { importInventorySetups(value); return; }
         long session = librarySession;
         javax.swing.SwingUtilities.invokeLater(() -> {
             if (!running || session != librarySession) return;
@@ -936,6 +984,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
             potionSourceControl.restore();
             bankScroll.restore();
             recoveryControls.restore();
+            bankTabSearch.restore();
             tabInterface.deinit();
             reinitBank();
             bankSearch.reset(true);
@@ -956,6 +1005,8 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
         overlayManager.add(recoveryControls);
         eventBus.register(bankEditHistory);
         eventBus.register(recoveryControls);
+        eventBus.register(wornTabMenus);
+        eventBus.register(bankTabSearch);
 		cleanConfig();
 		tabSpriteRegistry.register();
 		eventBus.register(tabInterface);
@@ -977,6 +1028,8 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
         overlayManager.remove(recoveryControls);
         eventBus.unregister(bankEditHistory);
         eventBus.unregister(recoveryControls);
+        eventBus.unregister(wornTabMenus);
+        eventBus.unregister(bankTabSearch);
         replacementTooltip.reset();
 		stopLibrary();
 		eventBus.unregister(tabInterface);
@@ -995,6 +1048,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 			potionBankView.restore();
             potionStorageButton.restore();
             recoveryControls.restore();
+            bankTabSearch.restore();
             setupToolbar.restore();
             potionSourceControl.restore();
             bankScroll.restore();

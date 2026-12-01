@@ -166,6 +166,8 @@ public class TagManager
 		setHidden(tag, false);
 	}
 
+    public void forgetImportOrigin(String tag) { configManager.unsetConfiguration(CONFIG_GROUP,"origin_"+Text.standardize(tag)); }
+
 	public void removeTag(int itemId, String tag)
 	{
 		Collection<String> tags = getTags(itemId, false);
@@ -183,6 +185,9 @@ public class TagManager
 
 	public void renameTag(String oldTag, String newTag)
 	{
+        String origin=configManager.getConfiguration(CONFIG_GROUP,"origin_"+Text.standardize(oldTag));
+        if(origin!=null)
+        { configManager.setConfiguration(CONFIG_GROUP,"origin_"+Text.standardize(newTag),origin); configManager.unsetConfiguration(CONFIG_GROUP,"origin_"+Text.standardize(oldTag)); }
 		String folder = configManager.getConfiguration(CONFIG_GROUP, "folder_" + Text.standardize(oldTag));
 		if (folder != null)
 		{
