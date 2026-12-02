@@ -2,11 +2,13 @@
 
 Manage bank tabs, folders, layouts and potion storage.
 
+Version 1.0.9 adds native-style Undo/Redo/Trash buttons with Bank tutorial spacing, an optional screenshot button beside Undo/Redo, and New tab in this folder. From storage is the last import option. Temporary item replacements have a cyan corner marker and a delayed Saved/Shown tooltip. Save shown item updates one slot; Save all shown replacements updates the active tab in one undoable edit through its conditional footer button or Manage menu. BUT I DO HAVE IT now covers usable locked/unlocked equipment, ornamented locked counterparts and all eight Avernic treads forms, with the saved form first and fallback order base, (pr), (pe), (et), (pr)(pe), (pr)(et), (pe)(et), (max).
+
 Version1.0.8 adds Inventory Setups profile/JSON import, combined RuneLite import, folder menus on Show worn items, and tab matches above native bank search results.
 
 Version1.0.7 adds undo/redo, a ten-tab Trash, tab storage with hover previews, Zigzag/Presets auto-layout, tab-switch scroll reset and delayed replacement hover explanations.
 
-Release: 1.0.8, submitted as an update to the merged RuneLite Plugin Hub version1.0.7. This version includes the controls below; see [COMPATIBILITY.md](COMPATIBILITY.md).
+Release: 1.0.9, updating RuneLite Plugin Hub version 1.0.8. This version includes the controls below; see [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## Features
 

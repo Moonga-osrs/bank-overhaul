@@ -4,6 +4,7 @@ import com.betterbankorganising.tabs.Layout;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
+import java.awt.Color;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 import java.util.function.LongSupplier;
@@ -12,6 +13,8 @@ import javax.inject.Singleton;
 import net.runelite.api.Client;
 import net.runelite.api.GameState;
 import net.runelite.api.MenuEntry;
+import net.runelite.api.MenuAction;
+import net.runelite.api.events.MenuEntryAdded;
 import net.runelite.api.Point;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.gameval.VarbitID;
@@ -25,7 +28,7 @@ import net.runelite.client.ui.overlay.tooltip.Tooltip;
 import net.runelite.client.ui.overlay.tooltip.TooltipManager;
 import net.runelite.client.util.Text;
 
-/** Delayed explanation of a temporary counterpart; no actions or data changes. */
+/** Marks temporary counterparts and explains them; saving requires an explicit menu action. */
 @Singleton
 public class ReplacementTooltip extends Overlay
 {
@@ -60,6 +63,7 @@ public class ReplacementTooltip extends Overlay
     {
         Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE), parent = client.getWidget(InterfaceID.Bankmain.ITEMS);
         String tag = plugin.getActiveTag();
+        if (graphics != null && ready(bank,parent,tag)) drawMarkers(graphics,parent,tag,plugin.getActiveLayout());
         MenuEntry[] menu = client.getMenuEntries();
         if (client.getGameState() != GameState.LOGGED_IN || bank == null || bank.isHidden() || parent == null || parent.isHidden()
             || tag == null || client.isMenuOpen() || client.getDraggedWidget() != null
@@ -89,8 +93,73 @@ public class ReplacementTooltip extends Overlay
         }
         if (now - since >= TimeUnit.SECONDS.toNanos(seconds))
             tooltips.add(new Tooltip("Saved: " + Text.removeTags(items.getItemComposition(saved).getName())
-                + "<br>Shown: " + Text.removeTags(items.getItemComposition(shown).getName())));
+                + "<br>Shown: " + Text.removeTags(items.getItemComposition(shown).getName())
+                + "<br>Temporary replacement. Right-click: Save shown item."));
         return null;
+    }
+
+    private boolean ready(Widget bank,Widget parent,String tag)
+    {
+        return client.getGameState()==GameState.LOGGED_IN && bank!=null && !bank.isHidden()
+            && parent!=null && !parent.isHidden() && tag!=null && !"tagtabs".equals(tag)
+            && client.getVarbitValue(VarbitID.BANK_CURRENTTAB)!=15;
+    }
+
+    private int savedFor(Widget cell,int slot,String tag,Layout layout)
+    {
+        if(cell==null || cell.isHidden() || cell.getItemId()<=0) return -1;
+        int shown=items.canonicalize(cell.getItemId());
+        int saved=layout==null ? tags.requestedItemFor(shown,tag) : layout.getItemAtPos(slot);
+        if(saved<=0) return -1;
+        saved=items.canonicalize(saved);
+        return saved!=shown && rules.enabled(saved) && rules.candidates(saved).contains(shown) ? saved : -1;
+    }
+
+    private void drawMarkers(Graphics2D graphics,Widget parent,String tag,Layout layout)
+    {
+        Widget[] cells=parent.getChildren(); Rectangle viewport=parent.getBounds();
+        if(cells==null || viewport==null || client.getDraggedWidget()!=null) return;
+        Graphics2D g=(Graphics2D)graphics.create();
+        try
+        {
+            g.clip(viewport); g.setColor(new Color(80,210,230));
+            for(Widget cell:cells)
+            {
+                if(cell==null || cell.isHidden()) continue;
+                Rectangle bounds=cell.getBounds();
+                if(bounds==null || !viewport.intersects(bounds) || savedFor(cell,cell.getIndex(),tag,layout)<=0) continue;
+                int x=bounds.x+bounds.width-7,y=bounds.y+2;
+                g.fillPolygon(new int[]{x,x+5,x+5},new int[]{y,y,y+5},3);
+            }
+        }
+        finally { g.dispose(); }
+    }
+
+    public void onMenuEntryAdded(MenuEntryAdded event)
+    {
+        if(event.getActionParam1()!=InterfaceID.Bankmain.ITEMS || !BankItemMenus.isTagAnchor(client,event)) return;
+        Widget bank=client.getWidget(InterfaceID.Bankmain.UNIVERSE), parent=client.getWidget(InterfaceID.Bankmain.ITEMS);
+        String tag=plugin.getActiveTag(); Layout layout=plugin.getActiveLayout();
+        if(!ready(bank,parent,tag) || (plugin.getOptions() & BankTagsService.OPTION_ALLOW_MODIFICATIONS)==0) return;
+        int slot=event.getActionParam0(); Widget cell=parent.getChild(slot);
+        int saved=savedFor(cell,slot,tag,layout);
+        if(saved<=0) return;
+        int shown=items.canonicalize(cell.getItemId());
+        long session=plugin.bankLibraryRevision();
+        var currentProfile=profiles.getProfile(); long profileId=currentProfile==null?Long.MIN_VALUE:currentProfile.getId();
+        String accountKey=profiles.getRSProfileKey();
+        client.createMenuEntry(-1).setOption("Save shown item").setTarget(event.getTarget())
+            .setType(MenuAction.RUNELITE).setParam0(slot).setParam1(InterfaceID.Bankmain.ITEMS).setItemId(shown)
+            .onClick(clicked->{
+                var nowProfile=profiles.getProfile();
+                if(session!=plugin.bankLibraryRevision() || profileId!=(nowProfile==null?Long.MIN_VALUE:nowProfile.getId())
+                    || !Objects.equals(accountKey,profiles.getRSProfileKey()) || !Objects.equals(tag,plugin.getActiveTag())
+                    || layout!=plugin.getActiveLayout() || bank!=client.getWidget(InterfaceID.Bankmain.UNIVERSE)
+                    || parent!=client.getWidget(InterfaceID.Bankmain.ITEMS) || !ready(bank,parent,tag)
+                    || parent.getChild(slot)!=cell || cell.isHidden() || items.canonicalize(cell.getItemId())!=shown
+                    || savedFor(cell,slot,tag,layout)!=saved) return;
+                plugin.saveShownReplacement(slot,saved,shown);
+            });
     }
 
     private static boolean contains(Rectangle bounds, Point mouse)

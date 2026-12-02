@@ -21,7 +21,8 @@ public class BankRecoveryControlsTest
     Client client=mock(Client.class); BetterBankOrganisingPlugin plugin=mock(BetterBankOrganisingPlugin.class);
     BankEditHistory history=mock(BankEditHistory.class); BankRecovery recovery=mock(BankRecovery.class);
     ConfigManager config=mock(ConfigManager.class); ItemManager items=mock(ItemManager.class);
-    BankRecoveryControls controls=new BankRecoveryControls(client,plugin,history,recovery,config,items,mock(TooltipManager.class));
+    BankTagsConfig settings=mock(BankTagsConfig.class);
+    BankRecoveryControls controls=new BankRecoveryControls(client,plugin,history,recovery,config,items,mock(TooltipManager.class),settings);
     Widget root=mock(Widget.class), title=widget(-1,150,350);
     List<Widget> children=new ArrayList<>();
     Widget widget(int index,int x,int width)
@@ -33,6 +34,7 @@ public class BankRecoveryControlsTest
         doAnswer(i->{geometry[1]=i.getArgument(0); return w;}).when(w).setOriginalWidth(anyInt());
         doAnswer(i->{geometry[2]=i.getArgument(0); return w;}).when(w).setXPositionMode(anyInt());
         doAnswer(i->{geometry[3]=i.getArgument(0); return w;}).when(w).setWidthMode(anyInt());
+        doAnswer(i->{geometry[0]=i.getArgument(0); geometry[2]=i.getArgument(2); return w;}).when(w).setPos(anyInt(),anyInt(),anyInt(),anyInt());
         doAnswer(i->{hidden[0]=i.getArgument(0); return w;}).when(w).setHidden(anyBoolean()); when(w.isHidden()).thenAnswer(i->hidden[0]);
         return w;
     }
@@ -63,6 +65,50 @@ public class BankRecoveryControlsTest
         controls.restore(); assertEquals(150,title.getOriginalX()); assertEquals(350,title.getOriginalWidth());
         controls.onBeforeRender(new BeforeRender()); title.setOriginalWidth(111); controls.restore(); assertEquals(111,title.getOriginalWidth());
         for(Widget w:children) assertTrue(w.isHidden());
+    }
+    @Test public void visibleTutorialMovesHistoryButtonsAndTitleWithoutChangingNativeControls()
+    {
+        Widget settings=mock(Widget.class), tutorial=mock(Widget.class);
+        when(settings.getBounds()).thenReturn(new Rectangle(40,8,21,21));
+        when(client.getWidget(InterfaceID.Bankmain.MENU_BUTTON)).thenReturn(settings);
+        controls.onBeforeRender(new BeforeRender()); int normal=children.get(0).getOriginalX();
+        when(tutorial.getBounds()).thenReturn(new Rectangle(80,8,21,21));
+        when(client.getWidget(InterfaceID.Bankmain.BANK_TUT)).thenReturn(tutorial);
+        controls.onBeforeRender(new BeforeRender());
+        assertTrue(children.get(0).getOriginalX()>=101); assertTrue(children.get(0).getOriginalX()>normal);
+        assertTrue(title.getOriginalX()>children.get(3).getOriginalX()+children.get(3).getOriginalWidth());
+        when(tutorial.isHidden()).thenReturn(true); controls.onBeforeRender(new BeforeRender()); assertEquals(normal,children.get(0).getOriginalX());
+        when(tutorial.isHidden()).thenReturn(false); when(tutorial.getBounds()).thenReturn(new Rectangle(120,8,21,21)); controls.onBeforeRender(new BeforeRender());
+        assertTrue(children.get(0).getOriginalX()>=141); assertEquals(9,children.size());
+        when(client.getVarbitValue(net.runelite.api.gameval.VarbitID.BANK_HIDEBANKTUT)).thenReturn(1);
+        controls.onBeforeRender(new BeforeRender()); assertEquals(normal,children.get(0).getOriginalX());
+        verify(settings,never()).setOriginalX(anyInt()); verify(tutorial,never()).setOriginalX(anyInt());
+    }
+
+    @Test public void titleReservesCameraSpaceOnlyForTitlePosition()
+    {
+        controls.onBeforeRender(new BeforeRender()); assertEquals(134,title.getOriginalX());
+        when(settings.screenshotButtonPosition()).thenReturn(ScreenshotButtonPosition.TOP_BAR);
+        controls.onBeforeRender(new BeforeRender()); assertEquals(160,title.getOriginalX());
+        assertTrue(title.getOriginalX()>BankRecoveryControls.titleButtonBounds(client,root,2).getMaxX());
+        when(settings.screenshotButtonPosition()).thenReturn(ScreenshotButtonPosition.IN_BANK);
+        controls.onBeforeRender(new BeforeRender()); assertEquals(134,title.getOriginalX());
+        controls.restore(); assertEquals(150,title.getOriginalX());
+    }
+    @Test public void arrowsAreVisibleNonInteractiveSpritesAndRebuildIfTheirWidgetsAreReplaced()
+    {
+        controls.onBeforeRender(new BeforeRender());
+        for(int index:new int[]{7,8})
+        {
+            assertFalse(children.get(index).isHidden());
+            verify(children.get(index)).setNoClickThrough(false); verify(children.get(index)).setClickMask(0);
+            verify(children.get(index),never()).setAction(anyInt(),anyString());
+        }
+        verify(children.get(7)).setSpriteId(com.betterbankorganising.tabs.TabSprites.UNDO_ARROW.getSpriteId());
+        verify(children.get(8)).setSpriteId(com.betterbankorganising.tabs.TabSprites.REDO_ARROW.getSpriteId());
+        when(root.getChild(7)).thenReturn(mock(Widget.class)); controls.onBeforeRender(new BeforeRender());
+        assertTrue(children.get(7).isHidden()); assertEquals(18,children.size());
+        controls.restore(); for(Widget widget:children) assertTrue(widget.isHidden());
     }
     @Test public void onlyOwnedButtonsReceiveCallbacksAndStaleAccountCannotUndo()
     {

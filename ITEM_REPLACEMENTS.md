@@ -1,12 +1,12 @@
 # Item replacement rules
 
-Version1.0.6. Display matching only: saved tags and layout IDs are retained. Withdrawals use the displayed real bank item through the existing native bank-slot mapping; no extra click or automated repair is introduced.
+Version 1.0.9. Automatic display matching retains saved tags and layout IDs. Only an explicit Save shown item or Save all shown replacements action changes the saved request. Withdrawals use the displayed real bank item through the existing native bank-slot mapping; no extra click or automated repair is introduced.
 
 ## Controls
 
 - Upgrade path: default On; three owner-supplied paths: Tormented bracelet -> ornamented bracelet -> Confliction gauntlets; Anguish -> ornamented Anguish -> Rupture; Torture -> ornamented Torture -> Rancour -> Rancour(s). Keep the requested owned item, try subsequent steps in order, then earlier steps in reverse order. It works in both directions. Cosmetic selection cannot reorder these explicit steps. No inferred stats/value rankings.
-- Cosmetic replacements: default On;151 explicit cosmetic families. Normal items and ornaments match in either direction. The requested available appearance wins; otherwise take the first owned listed counterpart. Charge states stay separate. Coverage includes clue jewellery/dragon kits, raid ornaments, selected league/Bounty Hunter cosmetics, crystal/Graceful/Eye recolours and state-specific Ahrim/Echo Ahrim pairs. Unsupported cosmetics are not guessed.
-- BUT I DO HAVE IT: default On;39 explicit families:38 imbue-origin groups and the used/full Amulet of the damned pair12853/12851. Keep the requested owned version, otherwise temporarily use the other in the same slot. Works in both directions; does not enable arbitrary same-name matching.
+- Cosmetic replacements: default On;160 explicit cosmetic families. Normal items and ornaments match in either direction. The requested available appearance wins; otherwise take the first owned listed counterpart. Charge states stay separate. Coverage includes clue jewellery/dragon kits, raid ornaments, selected league/Bounty Hunter cosmetics, crystal/Graceful/Eye recolours and state-specific Ahrim/Echo Ahrim pairs. Unsupported cosmetics are not guessed.
+- BUT I DO HAVE IT: default On;71 explicit families: 38 imbue-origin groups, used/full Amulet of the damned, 31 usable locked/unlocked counterpart pairs and one eight-form Avernic treads family. Keep the requested owned version, otherwise temporarily use the other in the same slot. Works in both directions; does not enable arbitrary same-name matching.
 - BETA Barrows & moons: default Off;30 armour families, comprising18 standard Barrows pieces,3 Echo Ahrim pieces and9 Moons pieces. Barrows weapons are outside this armour-specific switch. The requested usable state wins when owned. Fallback order75,50,25,new,100,broken; saved broken requests prefer usable pieces. Moons uses used,new,broken. Broken is a real owned broken item, not an invented stack. If nothing is owned, the existing missing-layout-item display remains.
 
 ## Data and isolation
@@ -44,3 +44,10 @@ Six added regression tests cover all ring origins and exclusions, armour/salve c
 ## Delayed hover explanation (local1.0.7)
 
 Replacement tooltip delay under Bank tab settings defaults to3 seconds. Only a currently shown explicit alternative to the saved request qualifies. The tooltip displays saved and shown names and resets when the target/context changes. No item data is persisted. Layouts use the saved item at that exact index; non-layout tabs use the original tagged request.
+
+
+## Explicit save actions and new variants (1.0.9)
+
+Temporary alternatives show a small cyan corner marker and the existing delayed Saved/Shown explanation (default three seconds). Right-click Save shown item changes the clicked slot in this tab. The Save all shown replacements footer button appears only while the active tab contains alternatives; Manage offers the same action. It includes offscreen cells, writes one new layout and groups the edit into one undo step. Non-layout tabs update their own membership without adding a layout. Unchanged slots, other tabs and duplicate slots that still request the original item retain their data. Menu/footer actions validate context and current bank stock before saving; merely hovering never changes memberships.
+
+The locked family list follows [(l)](https://oldschool.runescape.wiki/w/%28l%29): rune/divine rune pouches, infernal capes/max capes, Dizana variants, Void/elite Void pieces, Fighter torso, ancient sceptre and the four elemental sceptres. Ornamented locked counterparts compose with Cosmetic replacements; damage, charges and functional variants remain separate. Only the eight ordinary [Avernic treads](https://oldschool.runescape.wiki/w/Avernic_treads) forms are included: base, pr, pe, et, pr-pe, pr-et, pe-et, max. Keep the saved owned form first, then try alternatives in that order. Replacements remain in the same slot until explicitly saved.

@@ -40,7 +40,11 @@ public enum TabSprites implements SpriteOverride
     CAMERA(-160063, "camera.png"),
     CAMERA_HOVER(-160064, "camera-hover.png"),
     POTION_SOURCE_OPEN(-160065, "potion-source-open.png"),
-    POTION_SOURCE_CLOSED(-160066, "potion-source-closed.png");
+    POTION_SOURCE_CLOSED(-160066, "potion-source-closed.png"),
+    TITLE_BUTTON(-160060, "title-button.png"),
+    TITLE_BUTTON_HOVER(-160059, "title-button-hover.png"),
+    UNDO_ARROW(-160058, "undo-arrow.png"),
+    REDO_ARROW(-160057, "redo-arrow.png");
 
 	@Getter
 	private int spriteId;

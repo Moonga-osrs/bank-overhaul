@@ -240,11 +240,22 @@ public class FolderMenuTest
         tabs.addFolderActions(new FolderTab("Raids", -1, true), widget);
         verify(widget).setAction(1, "Close");
         verify(widget).setAction(2, "Manage folder");
-        verify(widget, times(2)).setAction(anyInt(), anyString());
+        verify(widget).setAction(3, "New tab in this folder");
+        verify(widget, times(3)).setAction(anyInt(), anyString());
         ScriptEvent event = mock(ScriptEvent.class);
         when(event.getOp()).thenReturn(2);
         callback[0].run(event);
         verify(plugin).setBankFolderExpanded("Raids", false);
+    }
+
+    @Test public void folderOffersDirectNewTabAction()
+    {
+        HoverMenu hover = new HoverMenu("New tab in this folder");
+        tabs.attachHoverMenu(hover.parent,widget("Folder: Raids"));
+        verify(hover.parent,never()).createSubMenu(); verifyNoInteractions(plugin);
+        org.mockito.ArgumentCaptor<Consumer<MenuEntry>> click = org.mockito.ArgumentCaptor.forClass(Consumer.class);
+        verify(hover.parent).onClick(click.capture()); click.getValue().accept(hover.parent);
+        verify(plugin).createBankTabInFolder("Raids");
     }
 
     @Test public void folderManageSubmenuPreservesRenameWithoutResetOption()
@@ -273,7 +284,7 @@ public class FolderMenuTest
     {
         Widget background = mock(Widget.class), icon = mock(Widget.class), label = mock(Widget.class);
         tabs.bindStripRowActions(new FolderTab("Raids", -1, true), background, icon, label);
-        verify(background, times(2)).setAction(anyInt(), anyString());
+        verify(background, times(3)).setAction(anyInt(), anyString());
         verify(icon, never()).setAction(anyInt(), anyString());
         verify(label, never()).setAction(anyInt(), anyString());
         verify(icon).setDragDeadTime(5);
@@ -293,9 +304,18 @@ public class FolderMenuTest
         HoverMenu hover = new HoverMenu("Manage tab");
         tabs.attachHoverMenu(hover.parent, widget("cox"));
         assertArrayEquals(new String[]{"Rename", "Change icon", "Enable layout", "Auto layout", "Remove..."}, hover.actions.keySet().toArray(new String[0]));
-        verifyNoInteractions(plugin);
+        verify(plugin).shownReplacementCount("cox"); verifyNoMoreInteractions(plugin);
         hover.actions.get("Enable layout").run();
         verify(layouts).saveLayout(any(Layout.class));
+    }
+
+    @Test public void tabManageOffersBulkSaveOnlyWhenReplacementsExist()
+    {
+        when(plugin.shownReplacementCount("cox")).thenReturn(2);
+        HoverMenu hover=new HoverMenu("Manage tab"); tabs.attachHoverMenu(hover.parent,widget("cox"));
+        assertTrue(hover.actions.containsKey("Save all shown replacements"));
+        verify(plugin,never()).saveAllShownReplacements(anyString());
+        hover.actions.get("Save all shown replacements").run(); verify(plugin).saveAllShownReplacements("cox");
     }
 
     @Test public void shiftDropMovesTabInsideFolderOnlyWhenEnabledAndHeld()

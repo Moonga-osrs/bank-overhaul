@@ -132,6 +132,77 @@ public class ItemReplacementRulesTest
         assertFalse(rules.candidates(12017).contains(12018));
     }
 
+    @Test public void lockedEquipmentWorksBothWaysWithTheVariantSettingOnly()
+    {
+        int[][] pairs={{12791,24416},{27281,27509},{28902,28906},{21295,24224},{21284,24133},{27624,27626},
+            {28951,28953},{28947,28949},{28955,28957},{28260,28473},{28262,28474},{28264,28475},{28266,28476},
+            {11665,24185},{26477,27007},{11663,24183},{26473,27005},{11664,24184},{26475,27006},
+            {8839,24177},{26463,27000},{13072,24178},{26469,27003},{8840,24179},{26465,27001},
+            {13073,24180},{26471,27004},{8842,24182},{26467,27002},{10551,24175},{28067,28069}};
+        for(int[] pair:pairs) assertEquals(Arrays.asList(pair[0]),rules.candidates(pair[0]));
+        when(settings.iDoHaveIt()).thenReturn(true);
+        for(int[] pair:pairs)
+        {
+            assertEquals(Arrays.asList(pair[0],pair[1]),rules.candidates(pair[0]));
+            assertEquals(Arrays.asList(pair[1],pair[0]),rules.candidates(pair[1]));
+            assertEquals(pair[1],rules.firstOwned(pair[0],id->id==pair[1]?1:0));
+            assertEquals(pair[0],rules.firstOwned(pair[1],id->id==pair[0]?1:0));
+            assertEquals(pair[0],rules.firstOwned(pair[0],id->1));
+            assertEquals(pair[0],rules.firstOwned(pair[0],id->0));
+        }
+        assertFalse(rules.candidates(28951).contains(28947));
+        assertFalse(rules.candidates(12791).contains(27281));
+        assertFalse(rules.candidates(8839).contains(13072));
+        assertFalse(rules.candidates(28260).contains(25489));
+        assertFalse(rules.candidates(28260).contains(33504));
+        assertFalse(rules.candidates(28260).contains(33506));
+    }
+
+    @Test public void lockedOrnamentsComposeWithCosmeticsWithoutMixingFunctionalItems()
+    {
+        int[][] families={{11665,24185,26477,27007},{11663,24183,26473,27005},{11664,24184,26475,27006},
+            {8839,24177,26463,27000},{13072,24178,26469,27003},{8840,24179,26465,27001},
+            {13073,24180,26471,27004},{8842,24182,26467,27002},{10551,24175,28067,28069}};
+        when(settings.cosmeticReplacements()).thenReturn(true);
+        for(int[] family:families)
+            assertEquals(Arrays.asList(family[1],family[3]),rules.candidates(family[1]));
+        when(settings.iDoHaveIt()).thenReturn(true);
+        for(int[] family:families)
+            for(int requested:family)
+            {
+                assertEquals(4,rules.candidates(requested).size());
+                assertEquals(Integer.valueOf(requested),rules.candidates(requested).get(0));
+                for(int owned:family) assertEquals(owned,rules.firstOwned(requested,id->id==owned?1:0));
+            }
+        assertFalse(rules.candidates(24185).contains(24183));
+        assertFalse(rules.candidates(24177).contains(27003));
+        assertFalse(rules.candidates(28069).contains(33520));
+    }
+
+    @Test public void avernicTreadsKeepTheRequestFirstThenUseBaseThroughMaxOrder()
+    {
+        java.util.List<Integer> family=Arrays.asList(31088,31091,31092,31093,31094,31095,31096,31097);
+        when(settings.upgradePath()).thenReturn(true); when(settings.cosmeticReplacements()).thenReturn(true);
+        assertEquals(Arrays.asList(31088),rules.candidates(31088));
+        when(settings.iDoHaveIt()).thenReturn(true);
+        for(int requested:family)
+        {
+            java.util.List<Integer> expected=new java.util.ArrayList<>(); expected.add(requested);
+            for(int id:family) if(id!=requested) expected.add(id);
+            assertEquals(expected,rules.candidates(requested));
+            assertEquals(requested,rules.firstOwned(requested,id->1));
+            for(int other:family) assertEquals(other,rules.firstOwned(requested,id->id==other?1:0));
+        }
+        java.util.Set<Integer> owned=new java.util.LinkedHashSet<>(family); owned.remove(31088);
+        for(int expected:family.subList(1,family.size()))
+        {
+            assertEquals(expected,rules.firstOwned(31088,id->owned.contains(id)?1:0)); owned.remove(expected);
+        }
+        assertEquals(31088,rules.firstOwned(31088,id->0));
+        assertFalse(rules.candidates(31088).contains(33172));
+        assertFalse(rules.candidates(31088).contains(13239));
+    }
+
     @Test public void eachCapeMapsToItsOwnMaxCapeBothWaysWithoutAMaxCapeHub()
     {
         when(settings.upgradePath()).thenReturn(true);

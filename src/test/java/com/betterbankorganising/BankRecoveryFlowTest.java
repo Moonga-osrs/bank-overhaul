@@ -45,6 +45,88 @@ public class BankRecoveryFlowTest
         field("config",new BankTagsConfig(){public void position(int i){} public void tab(String s){}});
         doNothing().when(plugin).openTag(anyString(),nullable(Layout.class)); doNothing().when(plugin).openBankTag(anyString()); doNothing().when(plugin).syncBankLibrary();
     }
+    @Test public void bulkSaveIncludesOffscreenCopiesButNotHiddenUnchangedOrWrongTabItems() throws Exception
+    {
+        ItemManager items=mock(ItemManager.class); when(items.canonicalize(anyInt())).thenAnswer(i->i.getArgument(0)); field("itemManager",items);
+        ItemContainer bank=mock(ItemContainer.class); when(client.getItemContainer(net.runelite.api.gameval.InventoryID.BANK)).thenReturn(bank);
+        when(bank.count(24666)).thenReturn(1); when(bank.count(31106)).thenReturn(1);
+        Layout original=new Layout("pvm",new int[]{21021,-1,21021,19544,385,21021});
+        field("activeTag","pvm"); field("activeLayout",original); field("options",BankTagsService.OPTION_ALLOW_MODIFICATIONS);
+        Widget parent=mock(Widget.class); when(client.getWidget(InterfaceID.Bankmain.ITEMS)).thenReturn(parent);
+        Widget a=mock(Widget.class), b=mock(Widget.class), c=mock(Widget.class), normal=mock(Widget.class), hidden=mock(Widget.class);
+        when(a.getIndex()).thenReturn(0); when(a.getItemId()).thenReturn(24666);
+        when(b.getIndex()).thenReturn(2); when(b.getItemId()).thenReturn(24666); when(b.getBounds()).thenReturn(new java.awt.Rectangle(0,5000,32,32));
+        when(c.getIndex()).thenReturn(3); when(c.getItemId()).thenReturn(31106);
+        when(normal.getIndex()).thenReturn(4); when(normal.getItemId()).thenReturn(385);
+        when(hidden.getIndex()).thenReturn(5); when(hidden.getItemId()).thenReturn(24666); when(hidden.isHidden()).thenReturn(true);
+        when(parent.getChildren()).thenReturn(new Widget[]{a,b,c,normal,hidden});
+        assertEquals(3,plugin.shownReplacementCount("pvm")); assertEquals(0,plugin.shownReplacementCount("other"));
+        plugin.saveAllShownReplacements("other"); verify(layouts,never()).saveLayout(any());
+        plugin.saveAllShownReplacements("pvm");
+        org.mockito.ArgumentCaptor<Layout> saved=org.mockito.ArgumentCaptor.forClass(Layout.class); verify(layouts).saveLayout(saved.capture());
+        assertArrayEquals(new int[]{24666,-1,24666,31106,385,21021},saved.getValue().getLayout());
+        assertArrayEquals(new int[]{21021,-1,21021,19544,385,21021},original.getLayout());
+        verify(tags,never()).removeTag(21021,"pvm"); verify(tags).removeTag(19544,"pvm");
+        verify(history,times(2)).checkpoint();
+        when(bank.count(24666)).thenReturn(0); when(bank.count(31106)).thenReturn(0);
+        assertEquals(0,plugin.shownReplacementCount("pvm")); plugin.saveAllShownReplacements("pvm");
+        verify(layouts,times(1)).saveLayout(any());
+    }
+
+    @Test public void savingShownReplacementChangesOnlyOneSlotAndKeepsOtherCopiesAndTags() throws Exception
+    {
+        ItemManager items=mock(ItemManager.class); when(items.canonicalize(anyInt())).thenAnswer(i->i.getArgument(0)); field("itemManager",items);
+        ItemContainer bank=mock(ItemContainer.class); when(client.getItemContainer(net.runelite.api.gameval.InventoryID.BANK)).thenReturn(bank);
+        when(bank.count(24666)).thenReturn(1);
+        Layout original=new Layout("pvm",new int[]{21021,-1,21021,385});
+        field("activeTag","pvm"); field("activeLayout",original); field("options",BankTagsService.OPTION_ALLOW_MODIFICATIONS);
+        plugin.saveShownReplacement(0,21021,24666);
+        org.mockito.ArgumentCaptor<Layout> saved=org.mockito.ArgumentCaptor.forClass(Layout.class);
+        verify(layouts).saveLayout(saved.capture());
+        assertArrayEquals(new int[]{24666,-1,21021,385},saved.getValue().getLayout());
+        assertArrayEquals(new int[]{21021,-1,21021,385},original.getLayout());
+        verify(tags).addTag(24666,"pvm",false); verify(tags,never()).removeTag(anyInt(),anyString());
+        verify(history,times(2)).checkpoint();
+        field("activeLayout",new Layout("pvm",new int[]{21021,-1,385}));
+        plugin.saveShownReplacement(0,21021,24666); verify(tags).removeTag(21021,"pvm");
+        when(bank.count(24666)).thenReturn(0); plugin.saveShownReplacement(0,21021,24666);
+        verify(layouts,times(2)).saveLayout(any());
+    }
+
+    @Test public void savingShownReplacementAlsoHandlesTabsWithoutLayouts() throws Exception
+    {
+        ItemManager items=mock(ItemManager.class); when(items.canonicalize(anyInt())).thenAnswer(i->i.getArgument(0)); field("itemManager",items);
+        ItemContainer bank=mock(ItemContainer.class); when(client.getItemContainer(net.runelite.api.gameval.InventoryID.BANK)).thenReturn(bank); when(bank.count(24666)).thenReturn(1);
+        field("activeTag","pvm"); field("options",BankTagsService.OPTION_ALLOW_MODIFICATIONS);
+        when(tags.requestedItemFor(24666,"pvm")).thenReturn(21021);
+        plugin.saveShownReplacement(0,21021,24666);
+        verify(tags).addTag(24666,"pvm",false); verify(tags).removeTag(21021,"pvm");
+        verify(layouts,never()).saveLayout(any());
+        java.lang.reflect.Field field=BetterBankOrganisingPlugin.class.getDeclaredField("tabInterface"); field.setAccessible(true);
+        verify((TabInterface)field.get(plugin)).reloadActiveTab();
+    }
+
+    @Test public void newFolderTabUsesChosenFolderAndRejectsStaleOrDuplicateNames() throws Exception
+    {
+        store.createFolder("Raids");
+        TabInterface tabs=mock(TabInterface.class); field("tabInterface",tabs);
+        final String[] names={""};
+        when(config.getConfiguration(BankLibraryStore.ENGINE,"tagtabs")).thenAnswer(i->names[0]);
+        when(tabs.saveSetupTab(any())).thenAnswer(i->{Layout layout=i.getArgument(0); names[0]=layout.getTag(); return true;});
+        plugin.createBankTabInFolder("Raids"); assertNotNull(submission);
+        submission.accept("COX");
+        verify(config,atLeastOnce()).setConfiguration(BankLibraryStore.ENGINE,"folder_cox","Raids");
+        verify(tabs).refreshFolderRows(); assertTrue(store.folderSettings("Raids").expanded);
+        plugin.createBankTabInFolder("Raids");
+        doReturn(false).when(tabs).saveSetupTab(any()); submission.accept("cox");
+        verify(tabs,times(1)).refreshFolderRows();
+        plugin.createBankTabInFolder("Raids"); store.removeFolder("Raids"); submission.accept("new");
+        verify(tabs,times(2)).saveSetupTab(any());
+        store.createFolder("Raids"); plugin.createBankTabInFolder("Raids");
+        when(config.getRSProfileKey()).thenReturn("different"); submission.accept("new");
+        verify(tabs,times(2)).saveSetupTab(any());
+    }
+
     @Test public void pastedInventorySetupUsesConfirmationAndBecomesAnOrdinaryTab() throws Exception
     {
         Map<String,String> values=new HashMap<>();

@@ -61,7 +61,7 @@ public class ReplacementTooltipTest
         at(0); at(2999); verifyNoInteractions(tooltips);
         at(3000);
         ArgumentCaptor<Tooltip> text = ArgumentCaptor.forClass(Tooltip.class); verify(tooltips).add(text.capture());
-        assertEquals("Saved: Ancestral robe top<br>Shown: Twisted ancestral robe top", text.getValue().getText());
+        assertEquals("Saved: Ancestral robe top<br>Shown: Twisted ancestral robe top<br>Temporary replacement. Right-click: Save shown item.", text.getValue().getText());
         verify(profiles, never()).setConfiguration(anyString(), anyString(), anyString());
     }
 
@@ -115,5 +115,42 @@ public class ReplacementTooltipTest
         when(parent.getBounds()).thenReturn(new Rectangle(50,50,40,40)); at(0); at(4000); verifyNoInteractions(tooltips);
         when(parent.getBounds()).thenReturn(new Rectangle(50,50,300,250)); at(5000); at(7999); verifyNoInteractions(tooltips);
         at(8000); verify(tooltips).add(any());
+    }
+
+    @Test public void markersHighlightOnlyVisibleTemporaryCounterpartsWithoutWaitingOrSaving()
+    {
+        when(parent.getChildren()).thenReturn(new Widget[]{cell,second}); when(second.getIndex()).thenReturn(1);
+        when(second.getItemId()).thenReturn(21021);
+        java.awt.image.BufferedImage picture=new java.awt.image.BufferedImage(400,350,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        java.awt.Graphics2D graphics=picture.createGraphics();
+        overlay.render(graphics); graphics.dispose();
+        assertNotEquals(0,picture.getRGB(127,112)); assertEquals(0,picture.getRGB(177,112));
+        verifyNoInteractions(tooltips); verify(plugin,never()).saveShownReplacement(anyInt(),anyInt(),anyInt());
+        when(settings.cosmeticReplacements()).thenReturn(false);
+        picture=new java.awt.image.BufferedImage(400,350,java.awt.image.BufferedImage.TYPE_INT_ARGB);
+        graphics=picture.createGraphics(); overlay.render(graphics); graphics.dispose();
+        assertEquals(0,picture.getRGB(127,112));
+    }
+
+    @Test public void saveMenuIsExplicitAndRejectsChangedLayoutsAccountsItemsAndDisabledRules()
+    {
+        when(plugin.getOptions()).thenReturn(BankTagsService.OPTION_ALLOW_MODIFICATIONS);
+        MenuEntry action=mock(MenuEntry.class,RETURNS_SELF);
+        when(client.createMenuEntry(-1)).thenReturn(action);
+        net.runelite.api.events.MenuEntryAdded event=mock(net.runelite.api.events.MenuEntryAdded.class);
+        when(event.getActionParam1()).thenReturn(InterfaceID.Bankmain.ITEMS); when(event.getOption()).thenReturn("Examine");
+        when(event.getTarget()).thenReturn("Twisted ancestral robe top");
+        overlay.onMenuEntryAdded(event); verify(action).setOption("Save shown item");
+        ArgumentCaptor<java.util.function.Consumer<MenuEntry>> callback=ArgumentCaptor.forClass(java.util.function.Consumer.class);
+        verify(action).onClick(callback.capture());
+        verify(plugin,never()).saveShownReplacement(anyInt(),anyInt(),anyInt());
+        callback.getValue().accept(action); verify(plugin).saveShownReplacement(0,21021,24666);
+        when(profiles.getRSProfileKey()).thenReturn("changed"); callback.getValue().accept(action);
+        when(profiles.getRSProfileKey()).thenReturn("synthetic-a");
+        layout.setItemAtPos(21024,0); callback.getValue().accept(action); layout.setItemAtPos(21021,0);
+        when(cell.getItemId()).thenReturn(21021); callback.getValue().accept(action); when(cell.getItemId()).thenReturn(24666);
+        when(settings.cosmeticReplacements()).thenReturn(false); callback.getValue().accept(action);
+        verify(plugin,times(1)).saveShownReplacement(anyInt(),anyInt(),anyInt());
+        clearInvocations(client); overlay.onMenuEntryAdded(event); verify(client,never()).createMenuEntry(anyInt());
     }
 }

@@ -1272,6 +1272,7 @@ public class TabInterface
 		widget.setName(FolderTab.TARGET_PREFIX + folder.folder);
 		widget.setAction(1, folder.expanded ? "Close" : "Open");
 		widget.setAction(2, "Manage folder");
+		widget.setAction(3, "New tab in this folder");
 		widget.setHasListener(true);
 		widget.setOnOpListener((JavaScriptCallback) event -> {
 			switch (event.getOp() - 1)
@@ -1340,9 +1341,9 @@ public class TabInterface
         net.runelite.api.Menu menu = entry.createSubMenu();
         menuAction(menu, "From clipboard", () -> performNewTabAction(NEWTAB_OP_IMPORT_TAB));
         menuAction(menu, "From RuneLite", plugin::importFromRuneLite);
+        menuAction(menu,"From Inventory Setups",plugin::importFromInventorySetups);
         net.runelite.api.MenuEntry storage = menu.createMenuEntry(0).setOption("From storage").setTarget("").setType(MenuAction.RUNELITE);
         plugin.attachStoredTabs(storage.createSubMenu());
-        menuAction(menu,"From Inventory Setups",plugin::importFromInventorySetups);
     }
 
     void attachNewTabMenu(MenuEntry entry)
@@ -1358,7 +1359,15 @@ public class TabInterface
         String target = Text.removeTags(widget.getName());
         boolean folder = target.startsWith(FolderTab.TARGET_PREFIX);
         String option = entry.getOption();
-        if (folder && option.equals("Manage folder"))
+        if (folder && option.equals("New tab in this folder"))
+        {
+            long session = menuSession;
+            String name = target.substring(FolderTab.TARGET_PREFIX.length());
+            entry.setType(MenuAction.RUNELITE).onClick(clicked -> {
+                if (session == menuSession) plugin.createBankTabInFolder(name);
+            });
+        }
+        else if (folder && option.equals("Manage folder"))
         {
             String name = target.substring(FolderTab.TARGET_PREFIX.length());
             net.runelite.api.Menu menu = entry.setOption("Manage").setType(MenuAction.RUNELITE).createSubMenu();
@@ -1384,6 +1393,8 @@ public class TabInterface
                 menuAction(menu, layoutManager.loadLayout(target) == null ? ENABLE_LAYOUT : DISABLE_LAYOUT,
                     () -> handleTabAction(TAB_OP_LAYOUT, target, widget));
             if (!TAGTABS.equals(target)) menuAction(menu, "Auto layout", () -> plugin.autoLayoutBankTab(target));
+            if(plugin.shownReplacementCount(target)>0)
+                menuAction(menu,"Save all shown replacements",()->plugin.saveAllShownReplacements(target));
             menuAction(menu, "Remove...", () -> handleTabAction(TAB_OP_DELETE_TAB, target, widget));
         }
         else if (!folder && option.equals("Export"))

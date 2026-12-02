@@ -107,3 +107,13 @@ The old Rows button must now be labelled Zigzag or Presets according to Auto-lay
 ## Combined RuneLite import (1.0.8)
 
 The main RuneLite import must include Inventory Setups and folders even without any core Bank Tags. Test a name shared by both sources, repeat import, No, stale profile/account and malformed data in either source. Both sources prepare before one transaction; failure must not partially import Bank Tags first. Covered by two planner tests and the existing full lifecycle test extended through the real import action.
+
+## Title controls and replacement saves (1.0.9)
+
+Automated validation: 276 Java11 regression tests and release checks pass. The official standard Hub package build passes; its recorder reports 599 API references with no disallowed matches. The following are manual UI checks, not claims that all live scenarios have been observed:
+
+- Confirm Undo/Redo arrows remain visible with empty history; toggle Bank tutorial and resize the bank. Verify the buttons/title move without changing the native settings/tutorial/close controls. Try each screenshot position including Next to Undo/Redo and Off; only one camera should appear and clicks must copy the current view.
+- Import > From storage is last; direct Import still reads the clipboard. Create a tab from a folder's new action; test duplicate names, cancellation and deleting/renaming the folder while the prompt is open.
+- Compare requested and temporary cosmetic, upgrade, imbue-source, locked/unlocked and Avernic treads variants in one slot. Exact owned items retain priority; placeholders do not outrank owned alternatives. Toggle each setting independently and test fallback in both directions. Damaged/mangled, beta and unrelated same-name copies stay excluded unless already explicitly supported by another rule.
+- Cyan corner markers should appear only on temporary alternatives, clip to the item viewport and leave native withdrawal intact. Hover delay remains configurable and resets with target/account/tab changes. Individual Save shown item changes only that slot; a remaining duplicate requesting the old item keeps its membership.
+- Save all shown replacements appears only when the active tab has alternatives, shows a count and includes offscreen cells. One click changes this tab only; one Undo restores it and Redo reapplies it. Test non-layout tabs, stock depletion, tab/account changes before a saved menu click and footer disappearance/height restoration when all replacements have been saved.

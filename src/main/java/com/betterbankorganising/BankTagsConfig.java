@@ -47,7 +47,7 @@ public interface BankTagsConfig extends Config
     default boolean cosmeticReplacements() { return true; }
 
     @ConfigItem(keyName = "iDoHaveIt", name = "BUT I DO HAVE IT",
-        description = "Temporarily show an owned equivalent: Amulet of the damned used/full, or the same imbued item from Nightmare Zone, Soul Wars or Emir's Arena. Works both ways.", position = 14, section = BANK_TAB_SETTINGS)
+        description = "Temporarily show an owned equivalent: used/full Amulet of the damned, imbue-source variants, or usable locked/unlocked equipment (including ornamented versions). Works both ways.", position = 14, section = BANK_TAB_SETTINGS)
     default boolean iDoHaveIt() { return true; }
 
     @ConfigItem(keyName = "barrowsAndMoons", name = "BETA Barrows & moons",
@@ -107,7 +107,7 @@ public interface BankTagsConfig extends Config
     default boolean smoothBankScrolling() { return true; }
 
     @ConfigItem(keyName = "screenshotButtonPosition", name = "Screenshot button position",
-        description = "Place the screenshot button inside the bank, under the tabs, or turn the button off. Screenshot menu actions remain available.", position = 7, section = BANK_SETTINGS)
+        description = "Place the screenshot button inside the bank, under the tabs, next to Undo/Redo, or turn the button off. Screenshot menu actions remain available.", position = 7, section = BANK_SETTINGS)
     default ScreenshotButtonPosition screenshotButtonPosition() { return ScreenshotButtonPosition.IN_BANK; }
 
     @ConfigItem(keyName = "autoLayoutStyle", name = "Auto-layout style",

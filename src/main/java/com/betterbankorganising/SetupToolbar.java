@@ -23,7 +23,7 @@ public final class SetupToolbar
     static final int FOOTER = 40;
     public static final int CAMERA_STRIP_SPACE = 46;
     private static final String[] LABELS = {"Auto layout", "Gear layout"};
-    private static final String[] OPTIONS = {"Apply auto layout", "Apply gear layout", "Screenshot current tab", "Import bank tag tabs from RuneLite"};
+    private static final String[] OPTIONS = {"Apply auto layout", "Apply gear layout", "Screenshot current tab", "Import bank tag tabs from RuneLite", "Save all shown replacements"};
     @Inject private net.runelite.client.ui.overlay.tooltip.TooltipManager tooltips;
     private final Client client;
     private final BetterBankOrganisingPlugin plugin;
@@ -41,6 +41,7 @@ public final class SetupToolbar
     private long profile;
     private Layout preview;
     private boolean setupEmpty;
+    private int replacementCount;
 
     private static final class Click
     {
@@ -73,6 +74,7 @@ public final class SetupToolbar
             hover = -1; preview = null; clicks.clear();
             if (bankPreview != null) bankPreview.restore();
             setupEmpty = active != null && plugin.isSetupTabEmpty(active);
+            replacementCount = plugin.shownReplacementCount(active);
         }
         tag = active; account = currentAccount; profile = currentProfile;
         net.runelite.api.Point origin = root.getCanvasLocation(), location = content.getCanvasLocation();
@@ -86,20 +88,29 @@ public final class SetupToolbar
         net.runelite.api.Point anchorPosition = anchor == null ? null : anchor.getCanvasLocation();
         int cameraX = anchorPosition == null ? left + 1 : anchorPosition.getX() - origin.getX() + (anchor.getWidth() - 39) / 2;
         int cameraY = (anchorPosition == null ? bottom : anchorPosition.getY()) - origin.getY() - CAMERA_STRIP_SPACE;
-        boolean underTabs = settings.screenshotButtonPosition() != ScreenshotButtonPosition.IN_BANK;
+        boolean titleCamera = settings.screenshotButtonPosition() == ScreenshotButtonPosition.TOP_BAR;
+        boolean underTabs = settings.screenshotButtonPosition() == null || settings.screenshotButtonPosition() == ScreenshotButtonPosition.UNDER_TABS;
         boolean cameraEnabled = settings.screenshotButtonPosition() != ScreenshotButtonPosition.OFF;
-        if (underTabs)
+        if (titleCamera)
+        {
+            Rectangle bounds = BankRecoveryControls.titleButtonBounds(client,root,2);
+            box(camera,bounds.x,bounds.y,21,21);
+            box(cameraIcon,bounds.x+3,bounds.y+3,15,15);
+        }
+        else if (underTabs)
         {
             box(camera, cameraX, cameraY, 39, 40);
             box(cameraIcon, cameraX + 9, cameraY + 10, 20, 20);
         }
         else box(camera, left + content.getWidth() - 25, bottom - origin.getY() - 25, 20, 20);
-        cameraIcon.setHidden(!cameraEnabled || !underTabs);
+        cameraIcon.setHidden(!cameraEnabled || !(underTabs || titleCamera));
         camera.setName(active == null ? "Bank" : "<col=ff981f>" + active + "</col>"); camera.setHidden(!cameraEnabled);
         net.runelite.api.Point mouse = client.getMouseCanvasPosition();
         Rectangle cameraBounds = camera.getBounds();
         boolean cameraHover = mouse != null && cameraBounds != null && cameraBounds.contains(mouse.getX(), mouse.getY());
-        camera.setSpriteId(underTabs
+        camera.setSpriteId(titleCamera
+            ? (cameraHover ? TabSprites.TITLE_BUTTON_HOVER : TabSprites.TITLE_BUTTON).getSpriteId()
+            : underTabs
             ? (cameraHover ? TabSprites.TAB_BACKGROUND_ACTIVE : TabSprites.TAB_BACKGROUND).getSpriteId()
             : (cameraHover ? TabSprites.CAMERA_HOVER : TabSprites.CAMERA).getSpriteId());
         cameraIcon.setSpriteId(cameraHover ? TabSprites.CAMERA_HOVER.getSpriteId() : TabSprites.CAMERA.getSpriteId());
@@ -125,6 +136,28 @@ public final class SetupToolbar
             buttons[0].setTextColor(over ? 0xffdf86 : 0xffb84d);
             if (over && tooltips != null) tooltips.add(new net.runelite.client.ui.overlay.tooltip.Tooltip(
                 "Import Bank Tags and Inventory Setups from your current RuneLite profile.<br>You will be asked to confirm first."));
+            return;
+        }
+        if(replacementCount>0 && active!=null && !"tagtabs".equals(active)
+            && (plugin.getOptions() & BankTagsService.OPTION_ALLOW_MODIFICATIONS)!=0)
+        {
+            hover=-1; preview=null; if(bankPreview!=null) bankPreview.restore();
+            buttons[1].setHidden(true); backgrounds[1].setHidden(true);
+            int footerTop=bottom-FOOTER;
+            boolean resized=reserve(content,Math.max(1,footerTop-location.getY()));
+            if(scrollbar!=null && scrollbar.getCanvasLocation()!=null)
+                resized|=reserve(scrollbar,Math.max(1,footerTop-scrollbar.getCanvasLocation().getY()));
+            if(resized) client.runScript(ScriptID.UPDATE_SCROLLBAR,InterfaceID.Bankmain.SCROLLBAR,InterfaceID.Bankmain.ITEMS,content.getScrollY());
+            int width=Math.min(300,Math.max(1,content.getWidth()-32));
+            int x=left+(content.getWidth()-width)/2,y=footerTop-origin.getY()+6;
+            box(backgrounds[0],x,y,width,28); box(buttons[0],x+1,y+1,width-2,26);
+            backgrounds[0].setHidden(false); buttons[0].setHidden(false);
+            buttons[0].setText(OPTIONS[4]+" ("+replacementCount+")"); buttons[0].setAction(0,OPTIONS[4]); buttons[0].setName(active);
+            Rectangle bounds=buttons[0].getBounds();
+            boolean over=mouse!=null && bounds!=null && bounds.contains(mouse.getX(),mouse.getY()) && !client.isMenuOpen();
+            backgrounds[0].setTextColor(over?0x756347:0x564b3b); buttons[0].setTextColor(over?0xffdf86:0xffb84d);
+            if(over && tooltips!=null) tooltips.add(new net.runelite.client.ui.overlay.tooltip.Tooltip(
+                "Save every shown replacement in this tab, including items outside the viewport.<br>You can undo this change."));
             return;
         }
         buttons[0].setText(settings.autoLayoutStyle() == AutoLayoutStyle.PRESETS ? "Presets" : "Zigzag"); buttons[0].setAction(0, OPTIONS[0]);
@@ -181,6 +214,7 @@ public final class SetupToolbar
     public void onClientTick(ClientTick event)
     {
         setupEmpty = tag != null && plugin.isSetupTabEmpty(tag);
+        replacementCount = plugin.shownReplacementCount(tag);
         if (hover >= 0 && tag != null && Objects.equals(account, config.getRSProfileKey()) && profile == profile())
             preview = plugin.previewSetup(tag, hover == 0 ? SetupFormat.AUTO : SetupFormat.EQUIPMENT);
     }
@@ -225,7 +259,7 @@ public final class SetupToolbar
         Widget widget = root.getChild(entry.getParam0());
         for (int i = 0; i < 3; i++)
         {
-            int action = i == 0 && OPTIONS[3].equals(entry.getOption()) ? 3 : i;
+            int action = i == 0 && OPTIONS[4].equals(entry.getOption()) ? 4 : i == 0 && OPTIONS[3].equals(entry.getOption()) ? 3 : i;
             if (widget == null || widget != buttons[i] || !OPTIONS[action].equals(entry.getOption())) continue;
             if (!client.isMenuOpen() && clicks.size() > 128) clicks.clear();
             int token = nextToken++;
@@ -252,6 +286,7 @@ public final class SetupToolbar
             || !Objects.equals(click.account, config.getRSProfileKey()) || click.profile != profile()) return;
         hover = -1; preview = null; if (bankPreview != null) bankPreview.restore();
         if (click.button == 2) plugin.takeCurrentTabScreenshot();
+        else if(click.button==4) { plugin.saveAllShownReplacements(click.tag); replacementCount=plugin.shownReplacementCount(click.tag); }
         else if (click.button == 3) { if (!plugin.hasBankTabs()) plugin.importFromRuneLite(); }
         else if (plugin.isSetupTabEmpty(click.tag) && (plugin.getOptions() & BankTagsService.OPTION_ALLOW_MODIFICATIONS) != 0)
         {

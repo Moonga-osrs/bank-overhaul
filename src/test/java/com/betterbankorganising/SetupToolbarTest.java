@@ -188,9 +188,56 @@ public class SetupToolbarTest
         events.unregister(toolbar);
     }
 
+    @Test public void bulkSaveButtonAppearsOnlyForReplacementsAndGuardsStaleClicks()
+    {
+        Widget root=widget(-1,0,0,600,500), content=widget(-1,50,90,500,360);
+        when(client.getWidget(InterfaceID.Bankmain.UNIVERSE)).thenReturn(root); when(client.getWidget(InterfaceID.Bankmain.ITEMS)).thenReturn(content);
+        when(root.getChild(anyInt())).thenAnswer(i->{int n=i.getArgument(0); return n>=0 && n<children.size()?children.get(n):null;});
+        when(root.createChild(anyInt(),anyInt())).thenAnswer(i->{Widget w=widget(children.size(),0,0,0,0); children.add(w); return w;});
+        when(client.getGameState()).thenReturn(GameState.LOGGED_IN); when(config.getRSProfileKey()).thenReturn("a");
+        when(plugin.getActiveTag()).thenReturn("pvm"); when(plugin.getOptions()).thenReturn(BankTagsService.OPTION_ALLOW_MODIFICATIONS);
+        when(plugin.shownReplacementCount("pvm")).thenReturn(2);
+        EventBus events=new EventBus(); events.register(toolbar); events.post(new BeforeRender());
+        Widget button=children.get(1); assertFalse(button.isHidden()); assertTrue(children.get(3).isHidden());
+        verify(button).setText("Save all shown replacements (2)"); assertEquals(320,content.getHeight());
+        MenuOptionClicked click=menu(button,"Save all shown replacements"); events.post(new MenuEntryAdded(click.getMenuEntry()));
+        events.post(click); assertTrue(click.isConsumed()); verify(plugin).saveAllShownReplacements("pvm");
+        when(config.getRSProfileKey()).thenReturn("b"); events.post(click); verify(plugin,times(1)).saveAllShownReplacements(anyString());
+        when(config.getRSProfileKey()).thenReturn("a"); when(plugin.shownReplacementCount("pvm")).thenReturn(0);
+        events.post(new ClientTick()); events.post(new BeforeRender()); assertTrue(button.isHidden()); assertEquals(360,content.getHeight());
+        events.post(click); verify(plugin,times(1)).saveAllShownReplacements(anyString()); toolbar.restore(); events.unregister(toolbar);
+    }
+
     @Test public void cameraDefaultsInsideBank()
     {
         assertEquals(ScreenshotButtonPosition.IN_BANK, mock(BankTagsConfig.class, CALLS_REAL_METHODS).screenshotButtonPosition());
+    }
+
+    @Test public void titleCameraFollowsTutorialAndRetainsScreenshotAction()
+    {
+        Widget root=widget(-1,0,0,600,500), content=widget(-1,50,90,500,360);
+        when(client.getWidget(InterfaceID.Bankmain.UNIVERSE)).thenReturn(root);
+        when(client.getWidget(InterfaceID.Bankmain.ITEMS)).thenReturn(content);
+        when(root.getChild(anyInt())).thenAnswer(i->{int n=i.getArgument(0); return n>=0 && n<children.size()?children.get(n):null;});
+        when(root.createChild(anyInt(),anyInt())).thenAnswer(i->{Widget w=widget(children.size(),0,0,0,0); children.add(w); return w;});
+        when(client.getGameState()).thenReturn(GameState.LOGGED_IN);
+        when(settings.screenshotButtonPosition()).thenReturn(ScreenshotButtonPosition.TOP_BAR);
+        EventBus events=new EventBus(); events.register(toolbar); events.post(new BeforeRender());
+        Widget camera=children.get(4), icon=children.get(5);
+        assertEquals(new Rectangle(232,58,21,21),camera.getBounds());
+        assertFalse(camera.isHidden()); assertFalse(icon.isHidden()); assertTrue(camera.getBounds().contains(icon.getBounds()));
+        MenuOptionClicked click=menu(camera,"Screenshot current tab");
+        events.post(new MenuEntryAdded(click.getMenuEntry())); events.post(click);
+        assertTrue(click.isConsumed()); verify(plugin).takeCurrentTabScreenshot();
+        Widget tutorial=widget(-1,120,8,21,21);
+        when(client.getWidget(InterfaceID.Bankmain.BANK_TUT)).thenReturn(tutorial);
+        events.post(new BeforeRender()); assertEquals(297,camera.getBounds().x);
+        when(client.getVarbitValue(net.runelite.api.gameval.VarbitID.BANK_HIDEBANKTUT)).thenReturn(1);
+        events.post(new BeforeRender()); assertEquals(232,camera.getBounds().x);
+        when(settings.screenshotButtonPosition()).thenReturn(ScreenshotButtonPosition.OFF);
+        events.post(new BeforeRender()); assertTrue(camera.isHidden()); assertTrue(icon.isHidden());
+        events.post(click); verify(plugin,times(1)).takeCurrentTabScreenshot();
+        toolbar.restore(); events.unregister(toolbar);
     }
 
     private MenuOptionClicked menu(Widget widget, String option)

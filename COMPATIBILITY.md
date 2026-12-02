@@ -20,3 +20,8 @@ adds three explicit upgrade paths and narrows the replacement-aware filter to th
 BUT I DO HAVE IT uses only explicit IDs12853/12851 for used/full Amulet of the damned. Other switches do not activate the pair. It inherits temporary slot matching and native withdrawal routing without changing memberships or saved item IDs.
 
 extends only bundled positive-ID rules. Imbue-source families preserve enchantment, style and charges; each cape maps to its corresponding max form. No item repair, imbuing, cape-combination action, native definition/container mutation or external lookup is performed.
+
+
+Version 1.0.9 title controls use isolated sprite registrations and owned decorative widgets; the native settings, tutorial and close controls are not replaced. History/camera geometry follows Bank tutorial visibility and preserves title spacing. Screenshot positions are mutually exclusive. Folder creation uses an in-game name input with scope and duplicate-name checks.
+
+Replacement highlights are clipped overlay drawings; they do not mutate item definitions or native bank containers. Automatic matching still preserves saved IDs. Explicit individual/bulk Save shown actions are the exception: they update only this plugin's selected tab memberships/layout, are undoable, and do not upgrade or transform real items. Hidden, unchanged or zero-stock cells do not qualify for bulk saving. Locked/ornamented counterpart and Avernic treads groups are bundled positive-ID rules, without runtime network or name matching.

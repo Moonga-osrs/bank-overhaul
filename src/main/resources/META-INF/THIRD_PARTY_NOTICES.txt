@@ -462,3 +462,6 @@ SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
 CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
 OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+RuneScape bank interface artwork is copyright Jagex Ltd. Native sprite IDs 425/426 (arrows) and 535/536 (bank close frames) are used for the title controls. The frames have their central glyph cleared for this plugin's own symbols; the arrows are otherwise unmodified. Assets are bundled PNG resources and registered under isolated plugin sprite keys; no game-cache access occurs at runtime. RuneScape is a registered trademark of Jagex Ltd.

@@ -389,6 +389,27 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
     public void createTabFromSetup()
     { createTabFromSetup(SetupFormat.EQUIPMENT); }
 
+    public void createBankTabInFolder(String folder)
+    {
+        long session = librarySession, profile = currentProfileId();
+        String account = configManager.getRSProfileKey();
+        if (!recoveryReady(session,profile,account) || !libraryStore.folderNames().contains(folder)) return;
+        chatboxPanelManager.openTextInput("Tab name").addCharValidator(FILTERED_CHARS)
+            .onDone((Consumer<String>) name -> clientThread.invoke(() -> {
+                if (!recoveryReady(session,profile,account)) return;
+                if (!libraryStore.folderNames().contains(folder))
+                { recoveryMessage("This folder no longer exists."); return; }
+                String tag = name == null ? "" : Text.standardize(name);
+                if (tag.isEmpty()) return;
+                if (!tabInterface.saveSetupTab(new Layout(tag)))
+                { recoveryMessage("That tab name is already in use. Choose a new name."); return; }
+                libraryStore.capture();
+                libraryStore.moveToFolder(tag,folder);
+                tabInterface.refreshFolderRows();
+                syncBankLibrary();
+            })).build();
+    }
+
     public void createTabFromSetup(SetupFormat format)
     {
         if (!running || client.getGameState() != net.runelite.api.GameState.LOGGED_IN
@@ -505,6 +526,69 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
         if (!running || layout == null || !java.util.Objects.equals(getActiveTag(), layout.getTag())
             || (getOptions() & BankTagsService.OPTION_ALLOW_MODIFICATIONS) == 0) return;
         layoutManager.saveLayout(layout); openTag(layout.getTag(), layout);
+    }
+
+    public void saveShownReplacement(int slot,int saved,int shown)
+    {
+        String tag=getActiveTag(); Layout original=getActiveLayout();
+        if(!recoveryReady(librarySession,currentProfileId(),configManager.getRSProfileKey()) || tag==null || "tagtabs".equals(tag)
+            || (getOptions() & BankTagsService.OPTION_ALLOW_MODIFICATIONS)==0 || saved<=0 || shown<=0 || saved==shown) return;
+        ItemReplacementRules rules=new ItemReplacementRules(config);
+        var bank=client.getItemContainer(net.runelite.api.gameval.InventoryID.BANK);
+        if(!rules.enabled(saved) || !rules.candidates(saved).contains(shown) || bank==null || bank.count(shown)<=0) return;
+        int requested=original==null ? tagManager.requestedItemFor(shown,tag) : original.getItemAtPos(slot);
+        if(requested<=0 || itemManager.canonicalize(requested)!=saved) return;
+        java.util.Map<Integer,int[]> edits=new java.util.LinkedHashMap<>();
+        edits.put(slot,new int[]{saved,shown});
+        applyShownReplacements(tag,original,edits);
+    }
+
+    private java.util.Map<Integer,int[]> shownReplacements(String tag)
+    {
+        java.util.Map<Integer,int[]> edits=new java.util.LinkedHashMap<>();
+        if(tag==null || !tag.equals(getActiveTag()) || "tagtabs".equals(tag)
+            || (getOptions() & BankTagsService.OPTION_ALLOW_MODIFICATIONS)==0
+            || !recoveryReady(librarySession,currentProfileId(),configManager.getRSProfileKey())) return edits;
+        Widget parent=client.getWidget(InterfaceID.Bankmain.ITEMS);
+        var bank=client.getItemContainer(InventoryID.BANK);
+        if(parent==null || parent.isHidden() || parent.getChildren()==null || bank==null) return edits;
+        Layout layout=getActiveLayout(); ItemReplacementRules rules=new ItemReplacementRules(config);
+        for(Widget cell:parent.getChildren())
+        {
+            if(cell==null || cell.isHidden() || cell.getIndex()<0 || cell.getItemId()<=0) continue;
+            int shown=itemManager.canonicalize(cell.getItemId());
+            int requested=layout==null ? tagManager.requestedItemFor(shown,tag) : layout.getItemAtPos(cell.getIndex());
+            if(requested<=0) continue;
+            int saved=itemManager.canonicalize(requested);
+            if(saved!=shown && rules.enabled(saved) && rules.candidates(saved).contains(shown) && bank.count(shown)>0)
+                edits.put(cell.getIndex(),new int[]{saved,shown});
+        }
+        return edits;
+    }
+
+    public int shownReplacementCount(String tag) { return shownReplacements(tag).size(); }
+
+    public void saveAllShownReplacements(String tag)
+    {
+        java.util.Map<Integer,int[]> edits=shownReplacements(tag);
+        if(!edits.isEmpty()) applyShownReplacements(tag,getActiveLayout(),edits);
+    }
+
+    private void applyShownReplacements(String tag,Layout original,java.util.Map<Integer,int[]> edits)
+    {
+        Layout updated=original==null ? null : new Layout(original);
+        if(updated!=null) edits.forEach((slot,ids)->updated.setItemAtPos(ids[1],slot));
+        bankEditHistory.checkpoint();
+        for(int[] ids:edits.values()) tagManager.addTag(ids[1],tag,false);
+        // Other copies can still request the old item; only change the selected slot.
+        Set<Integer> shown=new java.util.HashSet<>();
+        for(int[] ids:edits.values()) shown.add(ids[1]);
+        for(int saved:edits.values().stream().map(ids->ids[0]).collect(Collectors.toSet()))
+            if(!shown.contains(saved) && (updated==null || java.util.Arrays.stream(updated.getLayout()).noneMatch(id->id>0 && itemManager.canonicalize(id)==saved)))
+                tagManager.removeTag(saved,tag);
+        if(updated!=null) { layoutManager.saveLayout(updated); openTag(tag,updated); }
+        else tabInterface.reloadActiveTab();
+        syncBankLibrary(); bankEditHistory.checkpoint();
     }
 
     public void renameBankFolder(String folder)
@@ -1236,6 +1320,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 	@Subscribe
 	public void onMenuEntryAdded(MenuEntryAdded event)
 	{
+        if (replacementTooltip != null) replacementTooltip.onMenuEntryAdded(event);
 		if (BankItemMenus.isTagAnchor(client, event))
 		{
 			Widget container = client.getWidget(event.getActionParam1());

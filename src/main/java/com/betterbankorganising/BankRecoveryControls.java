@@ -8,7 +8,6 @@ import java.util.List;
 import javax.inject.Inject;
 import javax.inject.Singleton;
 import net.runelite.api.Client;
-import net.runelite.api.FontID;
 import net.runelite.api.GameState;
 import net.runelite.api.Menu;
 import net.runelite.api.MenuAction;
@@ -39,7 +38,10 @@ public class BankRecoveryControls extends Overlay
     private final ConfigManager config;
     private final ItemManager items;
     private final TooltipManager tooltips;
+    private final BankTagsConfig settings;
     private Widget root;
+    private Widget trashIcon;
+    private final Widget[] arrows = new Widget[2];
     private final Widget[] backgrounds = new Widget[3], buttons = new Widget[3];
     private final Map<MenuEntry, SavedAction> previews = new WeakHashMap<>();
     private int token = 6_000_000;
@@ -71,10 +73,11 @@ public class BankRecoveryControls extends Overlay
     }
 
     @Inject public BankRecoveryControls(Client client,BetterBankOrganisingPlugin plugin,BankEditHistory history,
-        BankRecovery recovery,ConfigManager config,ItemManager items,TooltipManager tooltips)
+        BankRecovery recovery,ConfigManager config,ItemManager items,TooltipManager tooltips,BankTagsConfig settings)
     {
         this.client = client; this.plugin = plugin; this.history = history; this.recovery = recovery;
         this.config = config; this.items = items; this.tooltips = tooltips;
+        this.settings = settings;
         setPosition(OverlayPosition.DYNAMIC); setLayer(OverlayLayer.ALWAYS_ON_TOP);
     }
 
@@ -85,16 +88,14 @@ public class BankRecoveryControls extends Overlay
         Widget bank = client.getWidget(InterfaceID.Bankmain.UNIVERSE);
         if (bank == null || bank.isHidden() || client.getGameState() != GameState.LOGGED_IN
             || client.getVarbitValue(VarbitID.BANK_CURRENTTAB) == 15) { restore(); return; }
-        if (root != bank || buttons[0] == null || bank.getChild(buttons[0].getIndex()) != buttons[0])
+        if (root != bank || !widgetsCurrent())
         { restore(); root = bank; build(); }
         net.runelite.api.Point origin = root.getCanvasLocation(); if (origin == null) return;
-        Widget menu = client.getWidget(InterfaceID.Bankmain.MENU_BUTTON);
-        Rectangle menuBounds = menu == null || menu.isHidden() ? null : menu.getBounds();
-        int x = menuBounds == null ? 80 : menuBounds.x + menuBounds.width - origin.getX() + 4;
-        int y = menuBounds == null ? 8 : menuBounds.y - origin.getY() + Math.max(0,(menuBounds.height-20)/2);
+        Rectangle first = titleButtonBounds(client,root,0);
+        int x = first.x, y = first.y;
         Rectangle close = closeBounds();
         int right = close == null ? root.getWidth()-56 : close.x-origin.getX()-26;
-        int trashY = close == null ? y : close.y-origin.getY()+Math.max(0,(close.height-20)/2);
+        int trashY = close == null ? y : close.y-origin.getY()+Math.max(0,(close.height-21)/2);
         boolean hasTrash;
         try { hasTrash = !recovery.entries(true).isEmpty(); }
         catch (RuntimeException error) { hasTrash = true; }
@@ -103,12 +104,20 @@ public class BankRecoveryControls extends Overlay
         for (int i = 0; i < 3; i++)
         {
             int bx = i == 2 ? right : x+i*26, by = i == 2 ? trashY : y;
-            box(backgrounds[i],bx,by,22,20); box(buttons[i],bx,by,22,20);
+            box(backgrounds[i],bx,by,21,21); box(buttons[i],bx,by,21,21);
             Rectangle bounds = backgrounds[i].getBounds();
             boolean over = mouse != null && bounds != null && bounds.contains(mouse.getX(),mouse.getY()) && !client.isMenuOpen();
-            backgrounds[i].setSpriteId((over && enabled[i] ? TabSprites.TAB_BACKGROUND_ACTIVE : TabSprites.TAB_BACKGROUND).getSpriteId());
-            if (i < 2) buttons[i].setTextColor(enabled[i] ? 0xffd781 : 0x777064);
-            else buttons[i].setOpacity(enabled[i] ? 0 : 100);
+            backgrounds[i].setSpriteId((over && enabled[i] ? TabSprites.TITLE_BUTTON_HOVER : TabSprites.TITLE_BUTTON).getSpriteId());
+            if (i < 2)
+            {
+                box(arrows[i],bx+3,by+5,15,10);
+                arrows[i].setOpacity(enabled[i] ? 0 : 80);
+            }
+            else
+            {
+                box(trashIcon,bx+3,by+3,15,15);
+                trashIcon.setOpacity(enabled[i] ? 0 : 100);
+            }
             buttons[i].setName(i == 2 ? "Last 10 deleted tabs" : "Bank layout history");
             if (over) tooltips.add(new Tooltip(i == 2 ? "Trash: last 10 deleted tabs (click to restore)"
                 : enabled[i] ? ACTIONS[i] + " bank organisation change" : "Nothing to " + ACTIONS[i].toLowerCase()));
@@ -118,8 +127,32 @@ public class BankRecoveryControls extends Overlay
         {
             if (title == null || title.widget != heading || !title.applied())
             { if (title != null) title.restore(); title = new TitleSpace(heading); }
-            title.apply(x+54,right-5);
+            title.apply(x+(settings.screenshotButtonPosition()==ScreenshotButtonPosition.TOP_BAR ? 80 : 54),right-5);
         }
+    }
+
+    /** Shared title geometry keeps the camera aligned with history and the native tutorial. */
+    static Rectangle titleButtonBounds(Client client,Widget bank,int index)
+    {
+        net.runelite.api.Point origin = bank.getCanvasLocation();
+        Widget menu = client.getWidget(InterfaceID.Bankmain.MENU_BUTTON);
+        Rectangle bounds = menu == null || menu.isHidden() ? null : menu.getBounds();
+        int x = bounds == null ? 80 : bounds.x+bounds.width-origin.getX()+4;
+        int y = bounds == null ? 8 : bounds.y-origin.getY()+Math.max(0,(bounds.height-21)/2);
+        Widget tutorial = client.getWidget(InterfaceID.Bankmain.BANK_TUT);
+        Rectangle tutorialBounds = tutorial == null || tutorial.isHidden()
+            || client.getVarbitValue(VarbitID.BANK_HIDEBANKTUT)!=0 ? null : tutorial.getBounds();
+        if(tutorialBounds!=null && tutorialBounds.width>0 && tutorialBounds.height>0)
+            x = Math.max(x,tutorialBounds.x+tutorialBounds.width-origin.getX()+4);
+        return new Rectangle(x+index*26,y,21,21);
+    }
+
+    private boolean widgetsCurrent()
+    {
+        for(Widget widget:backgrounds) if(widget==null || root.getChild(widget.getIndex())!=widget) return false;
+        for(Widget widget:buttons) if(widget==null || root.getChild(widget.getIndex())!=widget) return false;
+        for(Widget widget:arrows) if(widget==null || root.getChild(widget.getIndex())!=widget) return false;
+        return trashIcon!=null && root.getChild(trashIcon.getIndex())==trashIcon;
     }
 
     private Rectangle closeBounds()
@@ -138,15 +171,19 @@ public class BankRecoveryControls extends Overlay
         {
             backgrounds[i] = root.createChild(-1,WidgetType.GRAPHIC);
             backgrounds[i].setClickMask(0); backgrounds[i].setNoClickThrough(false);
-            buttons[i] = root.createChild(-1,i == 2 ? WidgetType.GRAPHIC : WidgetType.TEXT);
-            if (i == 2) buttons[i].setSpriteId(SpriteID.BANK_RAID_SEND_TO_TRASH);
-            else
-            {
-                buttons[i].setText(i == 0 ? "<lt>" : "<gt>"); buttons[i].setFontId(FontID.BOLD_12);
-                buttons[i].setXTextAlignment(1); buttons[i].setYTextAlignment(1); buttons[i].setTextShadowed(true);
-            }
+            buttons[i] = root.createChild(-1,WidgetType.TEXT);
+            buttons[i].setText("");
             buttons[i].setAction(0,ACTIONS[i]); buttons[i].setClickMask(2); buttons[i].setHasListener(true);
             buttons[i].setNoClickThrough(true); buttons[i].setOnOpListener((JavaScriptCallback) e -> {});
+        }
+        trashIcon=root.createChild(-1,WidgetType.GRAPHIC);
+        trashIcon.setSpriteId(SpriteID.BANK_RAID_SEND_TO_TRASH);
+        trashIcon.setClickMask(0); trashIcon.setHasListener(false); trashIcon.setNoClickThrough(false);
+        for(int i=0;i<2;i++)
+        {
+            arrows[i]=root.createChild(-1,WidgetType.GRAPHIC);
+            arrows[i].setSpriteId((i==0?TabSprites.UNDO_ARROW:TabSprites.REDO_ARROW).getSpriteId());
+            arrows[i].setClickMask(0); arrows[i].setHasListener(false); arrows[i].setNoClickThrough(false);
         }
     }
 
@@ -277,6 +314,10 @@ public class BankRecoveryControls extends Overlay
         if (title != null) title.restore(); title = null;
         for (Widget widget : backgrounds) if (widget != null) widget.setHidden(true);
         for (Widget widget : buttons) if (widget != null) widget.setHidden(true);
+        if (trashIcon != null) trashIcon.setHidden(true);
+        trashIcon=null;
+        for(Widget arrow:arrows) if(arrow!=null) arrow.setHidden(true);
+        Arrays.fill(arrows,null);
         Arrays.fill(backgrounds,null); Arrays.fill(buttons,null); root = null; previews.clear(); preview = null; previewId = null;
     }
 
