@@ -47,6 +47,31 @@ public class TemporaryReplacementVisibilityTest
         verify(config, never()).unsetConfiguration(anyString(), anyString());
     }
 
+    @Test public void removingExactTagCannotKeepAnItemVisibleThroughAnotherTabWithTheSamePrefix() throws Exception
+    {
+        memberships.put(385,"tfa,tfa old");
+        // Use the real plugin filter rather than just the tag storage helper.
+        BetterBankOrganisingPlugin plugin=new BetterBankOrganisingPlugin();
+        Field f=BetterBankOrganisingPlugin.class.getDeclaredField("tagManager"); f.setAccessible(true); f.set(plugin,tags);
+        f=BetterBankOrganisingPlugin.class.getDeclaredField("tabInterface"); f.setAccessible(true); f.set(plugin,mock(com.betterbankorganising.tabs.TabInterface.class));
+        plugin.openTag("tfa",null); assertTrue(plugin.getActiveBankTag().contains(385));
+        // This fixture is deliberately read-only; simulate the result of removing TFA.
+        memberships.put(385,"tfa old");
+        assertFalse(plugin.getActiveBankTag().contains(385));
+        assertTrue(tags.findTag(385,"tfa")); // Free-text prefix search remains available.
+    }
+
+    @Test public void replacementRequestIgnoresDirectMembershipOfAnotherPrefixTab()
+    {
+        when(settings.cosmeticReplacements()).thenReturn(true);
+        memberships.put(21021,"tfa"); memberships.put(24666,"tfa old"); owned.put(24666,1);
+        assertEquals(21021,tags.requestedItemFor(24666,"tfa"));
+        assertTrue(tags.findTagExact(24666,"tfa"));
+        memberships.put(21021,"other");
+        assertFalse(tags.findTagExact(24666,"tfa")); assertTrue(tags.findTagExact(24666,"tfa old"));
+        assertNoWrites();
+    }
+
     @Test public void normalAndTwistedResolveIntoTheSameRequestWithoutExtraVariants()
     {
         when(settings.cosmeticReplacements()).thenReturn(true);

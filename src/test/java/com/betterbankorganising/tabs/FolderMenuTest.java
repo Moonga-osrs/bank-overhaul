@@ -19,6 +19,36 @@ import static org.mockito.ArgumentMatchers.*;
 
 public class FolderMenuTest
 {
+    @Test public void removeTagUsesTheDisplayedCellAndKeepsItsOriginalTabContext() throws Exception
+    {
+        for(String name:new String[]{"activeTag","activeLayout","activeOptions"})
+        {
+            var field=TabInterface.class.getDeclaredField(name); field.setAccessible(true);
+            field.set(tabs,name.equals("activeTag")?"tfa":name.equals("activeLayout")?new Layout("tfa",new int[]{19544}):BankTagsService.OPTION_ALLOW_MODIFICATIONS);
+        }
+        Widget parent=mock(Widget.class), cell=mock(Widget.class); when(parent.getChild(0)).thenReturn(cell);
+        when(cell.getItemId()).thenReturn(31106); when(client.getWidget(net.runelite.api.gameval.InterfaceID.Bankmain.ITEMS)).thenReturn(parent);
+        Map<String,Consumer<MenuEntry>> callbacks=new HashMap<>();
+        when(client.createMenuEntry(anyInt())).thenAnswer(i->{
+            MenuEntry entry=mock(MenuEntry.class,RETURNS_SELF); String[] label={""};
+            doAnswer(a->{label[0]=a.getArgument(0);return entry;}).when(entry).setOption(anyString());
+            doAnswer(a->{callbacks.put(label[0],a.getArgument(0));return entry;}).when(entry).onClick(any()); return entry;
+        });
+        MenuEntry nativeEntry=mock(MenuEntry.class); when(nativeEntry.getOption()).thenReturn("Examine");
+        when(nativeEntry.getParam1()).thenReturn(net.runelite.api.gameval.InterfaceID.Bankmain.ITEMS); when(nativeEntry.getItemId()).thenReturn(19544);
+        var method=TabInterface.class.getDeclaredMethod("onMenuEntryAdded",net.runelite.api.events.MenuEntryAdded.class); method.setAccessible(true);
+        method.invoke(tabs,new net.runelite.api.events.MenuEntryAdded(nativeEntry));
+        Consumer<MenuEntry> remove=callbacks.get("Remove-tag (tfa)"); assertNotNull(remove);
+        remove.accept(nativeEntry); verify(plugin).removeShownItemTag("tfa",0,31106);
+        // Native rebuilds may replace layout/cell objects without changing the displayed slot.
+        var layoutField=TabInterface.class.getDeclaredField("activeLayout"); layoutField.setAccessible(true);
+        layoutField.set(tabs,new Layout("tfa",new int[]{19544}));
+        Widget rebuilt=mock(Widget.class); when(rebuilt.getItemId()).thenReturn(31106); when(parent.getChild(0)).thenReturn(rebuilt);
+        remove.accept(nativeEntry); verify(plugin,times(2)).removeShownItemTag("tfa",0,31106);
+        var field=TabInterface.class.getDeclaredField("activeTag"); field.setAccessible(true); field.set(tabs,"other");
+        remove.accept(nativeEntry); verify(plugin,times(2)).removeShownItemTag(anyString(),anyInt(),anyInt());
+    }
+
     @Test public void removalMenuHasFiveOptionsAndTagsOnlyKeepsTheTab() throws Exception
     {
         ClientThread thread = mock(ClientThread.class);

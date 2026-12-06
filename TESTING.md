@@ -117,3 +117,10 @@ Automated validation: 276 Java11 regression tests and release checks pass. The o
 - Compare requested and temporary cosmetic, upgrade, imbue-source, locked/unlocked and Avernic treads variants in one slot. Exact owned items retain priority; placeholders do not outrank owned alternatives. Toggle each setting independently and test fallback in both directions. Damaged/mangled, beta and unrelated same-name copies stay excluded unless already explicitly supported by another rule.
 - Cyan corner markers should appear only on temporary alternatives, clip to the item viewport and leave native withdrawal intact. Hover delay remains configurable and resets with target/account/tab changes. Individual Save shown item changes only that slot; a remaining duplicate requesting the old item keeps its membership.
 - Save all shown replacements appears only when the active tab has alternatives, shows a count and includes offscreen cells. One click changes this tab only; one Undo restores it and Redo reapplies it. Test non-layout tabs, stock depletion, tab/account changes before a saved menu click and footer disappearance/height restoration when all replacements have been saved.
+
+
+## Item-tag removal (1.1)
+
+283 Java11 regression tests and release checks pass. The exact active-filter regression was reproduced failing before the fix: after removing TFA, an item retaining TFA old still appeared in the TFA tab. Coverage includes real membership/config persistence, library reload, saved replacement IDs, duplicate layout positions, unrelated tabs, canonical placeholders/Storage-only items, non-layout tabs, exact replacement requests and equivalent native menu/cell rebuilding. Free-text prefix search remains covered separately.
+
+Manual confirmation should cover Remove-tag on ordinary items and temporary replacements, closing/reopening a tab, similarly prefixed tags, duplicate/fuzzy layouts, bank resize/rebuild while a menu is open and Undo/Redo. These are validation scenarios, not a claim that every live case was observed. Do not equate an available Moonga update with code already loaded by an existing client.

@@ -543,6 +543,38 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
         applyShownReplacements(tag,original,edits);
     }
 
+    public void removeShownItemTag(String tag,int slot,int shown)
+    {
+        if(tag==null || !tag.equals(getActiveTag()) || "tagtabs".equals(tag)
+            || (getOptions() & BankTagsService.OPTION_ALLOW_MODIFICATIONS)==0
+            || !recoveryReady(librarySession,currentProfileId(),configManager.getRSProfileKey())) return;
+        Widget parent=client.getWidget(InterfaceID.Bankmain.ITEMS);
+        Widget cell=parent==null ? null : parent.getChild(slot);
+        if(parent==null || parent.isHidden() || cell==null || cell.isHidden() || cell.getItemId()<=0 || shown<=0
+            || itemManager.canonicalize(cell.getItemId())!=itemManager.canonicalize(shown)) return;
+        shown=itemManager.canonicalize(shown);
+        Layout original=getActiveLayout();
+        int requested=original==null ? tagManager.requestedItemFor(shown,tag) : original.getItemAtPos(slot);
+        int saved=requested>0 ? itemManager.canonicalize(requested) : shown;
+        Set<Integer> removed=new java.util.HashSet<>(java.util.Arrays.asList(saved,shown));
+        Set<Integer> variations=new java.util.HashSet<>();
+        for(int id:removed) if(tagManager.getTags(id,true).contains(Text.standardize(tag)))
+            variations.add(ItemVariationMapping.map(id));
+        Layout updated=original==null ? null : new Layout(original);
+        if(updated!=null)
+            for(int i=0,length=updated.getLayout().length;i<length;i++)
+            {
+                int id=updated.getItemAtPos(i);
+                if(id>0 && (removed.contains(itemManager.canonicalize(id)) || variations.contains(ItemVariationMapping.map(itemManager.canonicalize(id)))))
+                    updated.setItemAtPos(-1,i);
+            }
+        bankEditHistory.checkpoint();
+        for(int id:removed) tagManager.removeTag(id,tag);
+        if(updated!=null) { layoutManager.saveLayout(updated); openTag(tag,updated); }
+        else tabInterface.reloadActiveTab();
+        syncBankLibrary(); bankEditHistory.checkpoint();
+    }
+
     private java.util.Map<Integer,int[]> shownReplacements(String tag)
     {
         java.util.Map<Integer,int[]> edits=new java.util.LinkedHashMap<>();
@@ -1436,7 +1468,7 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 		}
 
 		this.activeTag = tag;
-		this.activeBankTag = buildSearchFilterBankTag(tag);
+		this.activeBankTag = buildSearchFilterBankTag(tag,true);
 		this.activeLayout = layout;
 		this.options = options;
 
@@ -1445,9 +1477,14 @@ public class BetterBankOrganisingPlugin extends Plugin implements BankTagsServic
 
 	private BankTag buildSearchFilterBankTag(String tag)
 	{
+        return buildSearchFilterBankTag(tag,false);
+    }
+
+    private BankTag buildSearchFilterBankTag(String tag,boolean exact)
+    {
 		// custom tags are combined with the tab
 		final BankTag custom = tagManager.findTag(tag);
-		return itemId -> tagManager.findTag(itemId, tag)
+		return itemId -> (exact ? tagManager.findTagExact(itemId,tag) : tagManager.findTag(itemId, tag))
 			|| (custom != null && custom.contains(itemId));
 	}
 

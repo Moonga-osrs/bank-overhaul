@@ -117,31 +117,42 @@ public class TagManager
 
 	boolean findTag(int itemId, String search)
 	{
+        return findTag(itemId,search,false);
+    }
+
+    boolean findTagExact(int itemId,String tag)
+    {
+        return findTag(itemId,tag,true);
+    }
+
+    private boolean findTag(int itemId,String search,boolean exact)
+    {
         int canonical = itemManager.canonicalize(Math.abs(itemId));
         net.runelite.api.ItemContainer bank = client == null ? null : client.getItemContainer(net.runelite.api.gameval.InventoryID.BANK);
         if (replacements != null && replacements.enabled(canonical) && bank != null)
         {
             // A related item inherits visibility, never membership. Show just the chosen owned state.
             for (int requested : replacements.candidates(canonical))
-                if (hasDirectTag(requested, search) && replacements.firstOwned(requested, bank::count) == canonical) return true;
+                if (hasDirectTag(requested, search,exact) && replacements.firstOwned(requested, bank::count) == canonical) return true;
             return false;
         }
-		return hasDirectTag(itemId, search);
+		return hasDirectTag(itemId, search,exact);
 	}
 
-    private boolean hasDirectTag(int itemId, String search)
+    private boolean hasDirectTag(int itemId, String search,boolean exact)
     {
 		Collection<String> tags = getTags(itemId, false);
 		tags.addAll(getTags(itemId, true));
-		return tags.stream().anyMatch(tag -> tag.startsWith(Text.standardize(search)));
+		String normalized=Text.standardize(search);
+		return tags.stream().anyMatch(tag -> exact ? tag.equals(normalized) : tag.startsWith(normalized));
     }
 
     /** Original request for a displayed counterpart, used only if a newly tagged item needs a layout slot. */
     public int requestedItemFor(int itemId, String tag)
     {
         int canonical = itemManager.canonicalize(Math.abs(itemId));
-        if (replacements == null || !replacements.enabled(canonical) || hasDirectTag(canonical, tag)) return canonical;
-        for (int requested : replacements.candidates(canonical)) if (hasDirectTag(requested, tag)) return requested;
+        if (replacements == null || !replacements.enabled(canonical) || hasDirectTag(canonical, tag,true)) return canonical;
+        for (int requested : replacements.candidates(canonical)) if (hasDirectTag(requested, tag,true)) return requested;
         return canonical;
     }
 

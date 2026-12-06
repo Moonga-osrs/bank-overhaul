@@ -692,6 +692,14 @@ public class TabInterface
 			else
 			{
 				boolean hidden = tagManager.isHidden(activeTag);
+                String removalTag=activeTag;
+                int[] removalLayout=activeLayout==null ? null : activeLayout.getLayout();
+                long removalSession=menuSession;
+                long removalRevision=plugin.bankLibraryRevision();
+                int removalSlot=event.getActionParam0();
+                Widget removalParent=client.getWidget(InterfaceID.Bankmain.ITEMS);
+                Widget removalCell=removalParent==null ? null : removalParent.getChild(removalSlot);
+				int removalItem=removalCell==null ? -1 : removalCell.getItemId();
 				client.createMenuEntry(-1)
 					.setParam0(event.getActionParam0())
 					.setParam1(event.getActionParam1())
@@ -702,14 +710,12 @@ public class TabInterface
 					.setItemId(event.getItemId())
 					.onClick(e ->
 					{
-						final int itemId = e.getItemId();
-						if (activeLayout != null)
-						{
-							activeLayout.removeItem(itemId);
-							layoutManager.saveLayout(activeLayout);
-						}
-						tagManager.removeTag(itemId, activeTag);
-						bankSearch.layoutBank(); // re-layout to filter the removed item out
+                        Widget current=removalParent==null ? null : removalParent.getChild(removalSlot);
+                        if(removalSession==menuSession && removalRevision==plugin.bankLibraryRevision() && java.util.Objects.equals(removalTag,activeTag)
+                            && java.util.Arrays.equals(removalLayout,activeLayout==null ? null : activeLayout.getLayout())
+                            && removalParent==client.getWidget(InterfaceID.Bankmain.ITEMS)
+                            && current!=null && removalItem==current.getItemId())
+                            plugin.removeShownItemTag(removalTag,removalSlot,removalItem);
 					});
 			}
 		}
